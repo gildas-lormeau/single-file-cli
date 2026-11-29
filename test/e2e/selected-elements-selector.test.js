@@ -27,7 +27,8 @@ const PAGE = "<html><body><header>top</header><main><nav>menu</nav><article><h1>
 test("the matching elements are kept and the rest hidden or removed", { timeout: TEST_TIMEOUT, skip: SKIP }, async () => {
 	const content = await save(["--selected-elements-selector", "main article"]);
 	assert.match(content, /body text/, "the selected content is missing");
-	assert.match(content, /<header[^>]*visibility:\s*hidden/, "the element before the selection is not hidden");
+	// hidden with an inline style, or with a class since single-file-core writes one
+	assert.match(content, /<header[^>]*(visibility:\s*hidden|sf-unselected)/, "the element before the selection is not hidden");
 	assert.doesNotMatch(content, /related|bottom/, "an element after the selection was kept");
 	assert.doesNotMatch(content, /data-single-file-selected-content/, "a selection mark reached the saved page");
 });
