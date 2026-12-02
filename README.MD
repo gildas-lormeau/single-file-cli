@@ -6,6 +6,21 @@
 
 It runs through Deno as a standalone script injected into the web page via the Chrome DevTools Protocol, or via WebDriver BiDi when using Firefox, instead of being embedded into a WebExtension.
 
+## Sponsors
+
+<p>
+<a href="https://byteful.com/?utm_source=github&utm_medium=github-sponsor&utm_campaign=single_file_cli_github_sponsorship">
+  <img src="https://github.com/user-attachments/assets/e3159978-012e-41e6-9b1d-10ff57dbd982" alt="Byteful logo." />
+</a>
+</p>
+
+Byteful supplies ethical residential, mobile, ISP, and datacenter proxies, plus scraping and AI automation tools. Use code SINGLEFILECLI10: 10% off residential proxies. 
+
+<p>
+<a href="https://byteful.com/?utm_source=github&utm_medium=github-sponsor&utm_campaign=single_file_cli_github_sponsorship">
+  <img src="https://github.com/user-attachments/assets/ea30eab0-ab62-4600-8b8b-6acd6b16f2a0" alt="Byteful: the fastest proxies on the market. Use code SINGLEFILECLI10 for 10% off." width="720" />
+</a>
+
 ## Installation
 
 SingleFile can be run without installing it, just download the executable file and save it in the directory of your choice here: https://github.com/gildas-lormeau/single-file-cli/releases
