@@ -1,0 +1,8 @@
+# what the build of the image does not read: `dist/` alone holds the five executables, about 450 MB
+.git
+.github
+.vscode
+.dev
+dist
+node_modules
+test

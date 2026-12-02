@@ -96,31 +96,19 @@ jobs:
           registry-url: 'https://registry.npmjs.org'
       - run: npm publish
 
+  # The image is built from the sources of the released tag, see the Dockerfile. It used to install
+  # the package from npm, which made this job wait for the registry and depend on the npm job: an
+  # image that failed could only be redone with a new release. It needs the tests only, and the
+  # test workflow builds the same image and saves a page with it.
   publish_docker:
     name: 'Publish Docker image'
-    needs: publish_npm
+    needs: check_tests
     runs-on: ubuntu-26.04
     steps:
-      # the image installs single-file-cli from npm, so building before the registry serves the
-      # released version would silently ship the previous one. The package metadata carries
-      # the version minutes before the tarball is downloadable (v2.18.0: 5 minutes), and the
-      # build needs the tarball, so that is what is waited for
-      - name: Wait for npm to serve the released version
-        env:
-          TAG_NAME: ${{ github.event.release.tag_name }}
-        run: |
-          version="${TAG_NAME#v}"
-          echo "RELEASE_VERSION=$version" >> "$GITHUB_ENV"
-          for attempt in $(seq 1 40); do
-            tarball=$(npm view "single-file-cli@$version" dist.tarball 2>/dev/null || true)
-            if [ -n "$tarball" ] && curl -fs -r 0-0 -o /dev/null "$tarball"; then
-              exit 0
-            fi
-            echo "npm does not serve the tarball of $version yet"
-            sleep 30
-          done
-          echo "::error::timed out waiting for npm to serve $version"
-          exit 1
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          persist-credentials: false
       -
         name: Set up QEMU
         uses: docker/setup-qemu-action@v4
@@ -137,9 +125,8 @@ jobs:
         name: Build and push
         uses: docker/build-push-action@v7
         with:
+          context: .
           push: true
-          build-args: |
-            VERSION=${{ env.RELEASE_VERSION }}
           tags: |
             ${{ secrets.DOCKER_USERNAME }}/singlefile:latest
             ${{ secrets.DOCKER_USERNAME }}/singlefile:${{ github.event.release.tag_name }}

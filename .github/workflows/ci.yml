@@ -95,3 +95,30 @@ jobs:
       -
         name: Check lib/ matches the pinned core release
         run: git diff --exit-code --stat -- lib/
+
+  # The image published at a release is built from these sources with the same Dockerfile. Nothing
+  # built it before the release, so a change that broke it was found by the users of the image. It
+  # is built here and a page is saved with each browser it contains.
+  docker:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      -
+        name: Checkout sources
+        uses: actions/checkout@v7
+      -
+        name: Build the image
+        run: docker build -t singlefile .
+      -
+        name: Check the version of the image
+        run: test "$(docker run --rm singlefile --version)" = "$(jq -r .version package.json)"
+      -
+        name: Capture a page with Chromium
+        run: |
+          docker run --rm singlefile "data:text/html,<title>image check</title>" > chromium.html
+          grep -q "<title>image check</title>" chromium.html
+      -
+        name: Capture a page with Firefox
+        run: |
+          docker run --rm singlefile "data:text/html,<title>image check</title>" --browser-engine firefox > firefox.html
+          grep -q "<title>image check</title>" firefox.html

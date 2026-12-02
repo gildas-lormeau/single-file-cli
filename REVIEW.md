@@ -14,6 +14,12 @@ checks a workflow already enforces, the others rely on the reviewer.
   change together. `lib/version.js` is generated from `deno.json` by the build, so the bump comes
   before the build. The publish workflow refuses a release where they disagree.
 
+- **The `Dockerfile`, the `files` list of `package.json` or `.dockerignore` changes.** The image is
+  built from the sources with `npm pack`, so it holds what the npm package holds, and its
+  dependencies come from the lockfile. A file the tool needs and that is missing from `files`
+  breaks both. CI ("docker" job) builds the image and saves a page with Chromium and with Firefox;
+  the `-v` commands of the README are not covered, try them when the paths of the image change.
+
 ## Options
 
 - **A new option.** It needs its entry in `options.js`, with a description that says what a user
