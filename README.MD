@@ -14,7 +14,7 @@ It runs through Deno as a standalone script injected into the web page via the C
 </a>
 </p>
 
-Byteful supplies ethical residential, mobile, ISP, and datacenter proxies, plus scraping and AI automation tools. Use code SINGLEFILECLI10: 10% off residential proxies. 
+Byteful supplies residential, mobile, ISP, and datacenter proxies, plus scraping and AI automation tools. Use code SINGLEFILECLI10: 10% off residential proxies. 
 
 <p>
 <a href="https://byteful.com/?utm_source=github&utm_medium=github-sponsor&utm_campaign=single_file_cli_github_sponsorship">
