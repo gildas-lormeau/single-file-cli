@@ -6,6 +6,19 @@
 
 It runs through Deno as a standalone script injected into the web page via the Chrome DevTools Protocol, or via WebDriver BiDi when using Firefox, instead of being embedded into a WebExtension.
 
+## Table of contents
+
+- [Introduction](#introduction)
+- [Sponsors](#sponsors)
+- [Installation](#installation)
+- [Installation with Docker](#installation-with-docker)
+- [Manual installation](#manual-installation)
+- [Run](#run)
+- [Proof of existence](#proof-of-existence)
+- [Browser sandbox](#browser-sandbox)
+- [Compile executables](#compile-executables)
+- [License](#license)
+
 ## Sponsors
 
 <p>
