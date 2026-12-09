@@ -9,8 +9,10 @@
 // an adopted stylesheet `p{color:green} p:nth-child(2){font-weight:700}`, the page shows the first
 // paragraph green and bold, and the saved page showed it red and not bold.
 //
-// They are now written last. The saved shadow root still has one more child than the original, at
-// its end, which `:last-child` can see: no place in the shadow root is free of that.
+// They were then written in a style element at the end of the shadow root, which had one more child
+// than the original: `:last-child` saw it. They are now merged into the last style element of the
+// shadow root when it is its last stylesheet, so the saved root has the children of the original.
+// A shadow root without a style element of its own still gets one at its end.
 //
 // This needs a browser: adopted stylesheets do not exist in the DOM used by the unit tests of the core.
 
@@ -29,6 +31,7 @@ const execFileAsync = promisify(execFile);
 const TEST_TIMEOUT = 120000;
 const PAGE = `<html><head><title>adopted stylesheets order</title></head><body>
 	<x-box></x-box>
+	<x-bare></x-bare>
 	<script>
 		customElements.define("x-box", class extends HTMLElement {
 			constructor() {
@@ -40,6 +43,16 @@ const PAGE = `<html><head><title>adopted stylesheets order</title></head><body>
 				const second = new CSSStyleSheet();
 				second.replaceSync("p{color:blue}");
 				root.adoptedStyleSheets = [first, second];
+			}
+		});
+		customElements.define("x-bare", class extends HTMLElement {
+			constructor() {
+				super();
+				const root = this.attachShadow({ mode: "open" });
+				root.innerHTML = "<p id=only>only</p>";
+				const sheet = new CSSStyleSheet();
+				sheet.replaceSync("p{color:purple}");
+				root.adoptedStyleSheets = [sheet];
 			}
 		});
 	</script>
@@ -57,17 +70,25 @@ test("the stylesheets adopted by a shadow root are saved after its own style ele
 	});
 });
 
-test("they are saved after the content of the shadow root", { timeout: TEST_TIMEOUT }, async () => {
+test("they are merged into the style element of the shadow root, which gets no other child", { timeout: TEST_TIMEOUT }, async () => {
 	await withSavedPage(content => {
 		const shadowRoot = getShadowRoot(content);
-		assert.match(shadowRoot, /^<style[^>]*>[^<]*color:red[^<]*<\/style><p id=first>/, "the first paragraph is not the second child of the shadow root: " + shadowRoot);
-		assert.ok(shadowRoot.indexOf("<p id=last>") < shadowRoot.indexOf("color:green"), "the adopted stylesheet comes before the content: " + shadowRoot);
+		assert.match(shadowRoot, /^<style[^>]*>[^<]*color:red[^<]*color:green[^<]*color:blue[^<]*<\/style><p id=first>/, "the rules are not in one style element written first: " + shadowRoot);
+		assert.equal(shadowRoot.match(/<style/g).length, 1, "the shadow root has another style element: " + shadowRoot);
+		assert.match(shadowRoot, /<p id=last>last<\/p>\s*$/, "the last paragraph is not the last child of the shadow root: " + shadowRoot);
 	});
 });
 
-function getShadowRoot(content) {
-	const match = content.match(/<x-box[^>]*>\s*<template[^>]*>(.*?)<\/template>/s);
-	assert.ok(match, "no shadow root was saved for x-box");
+test("a shadow root without a style element gets one after its content", { timeout: TEST_TIMEOUT }, async () => {
+	await withSavedPage(content => {
+		const shadowRoot = getShadowRoot(content, "x-bare");
+		assert.match(shadowRoot, /^<p id=only>only<\/p>\s*<style[^>]*>[^<]*color:purple[^<]*<\/style>\s*$/, "the adopted stylesheet is not written after the content: " + shadowRoot);
+	});
+});
+
+function getShadowRoot(content, name = "x-box") {
+	const match = content.match(new RegExp("<" + name + "[^>]*>\\s*<template[^>]*>(.*?)</template>", "s"));
+	assert.ok(match, "no shadow root was saved for " + name);
 	return match[1];
 }
 
