@@ -1,6 +1,6 @@
 // Temporary diagnosis: which URLs does Chrome ask for by itself on a Linux runner?
 import { spawn, execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { getDefaultArgs } from "../../lib/chromium.js";
@@ -9,17 +9,26 @@ const CHROME = "google-chrome";
 const SECONDS = 40;
 const VARIANTS = {
 	base: [],
-	"disable-extensions": ["--disable-extensions"],
-	"no-component-extensions": ["--disable-component-extensions-with-background-pages", "--disable-extensions-except="],
-	"with-window": []
+	"switch-disable-spell-checking": ["--disable-spell-checking"],
+	"feature-Spellcheck": ["--disable-features=Spellcheck"],
+	"preferences-file": [],
+	"local-state-and-preferences": []
 };
 console.log(execFileSync(CHROME, ["--version"]).toString().trim());
 for (const [name, extra] of Object.entries(VARIANTS)) {
 	const directory = mkdtempSync(join(tmpdir(), "diag-"));
 	const netLog = join(directory, "netlog.json");
 	let args = getDefaultArgs();
-	if (name == "with-window") {
-		args = args.filter(arg => arg != "--no-startup-window");
+	if (name == "feature-Spellcheck") {
+		args = args.map(arg => arg.startsWith("--disable-features=") ? arg + ",Spellcheck" : arg);
+		extra.length = 0;
+	}
+	if (name == "preferences-file" || name == "local-state-and-preferences") {
+		mkdirSync(join(directory, "profile", "Default"), { recursive: true });
+		writeFileSync(join(directory, "profile", "Default", "Preferences"), JSON.stringify({ browser: { enable_spellchecking: false }, spellcheck: { dictionaries: [], use_spelling_service: false } }));
+	}
+	if (name == "local-state-and-preferences") {
+		writeFileSync(join(directory, "profile", "Local State"), JSON.stringify({ browser: { enable_spellchecking: false } }));
 	}
 	args.push("--remote-debugging-port=0", "--headless", "--user-data-dir=" + join(directory, "profile"), "--log-net-log=" + netLog, "--net-log-capture-mode=Everything", ...extra, "about:blank");
 	const child = spawn(CHROME, args, { stdio: "ignore" });
