@@ -8,29 +8,18 @@ import { getDefaultArgs } from "../../lib/chromium.js";
 const CHROME = "google-chrome";
 const SECONDS = 40;
 const VARIANTS = {
-	base: [],
-	"switch-disable-spell-checking": ["--disable-spell-checking"],
-	"feature-Spellcheck": ["--disable-features=Spellcheck"],
-	"preferences-file": [],
-	"local-state-and-preferences": []
+	"enable-only": { browser: { enable_spellchecking: false } },
+	"dictionaries-only": { spellcheck: { dictionaries: [] } },
+	"service-only": { spellcheck: { use_spelling_service: false } }
 };
 console.log(execFileSync(CHROME, ["--version"]).toString().trim());
 for (const [name, extra] of Object.entries(VARIANTS)) {
 	const directory = mkdtempSync(join(tmpdir(), "diag-"));
 	const netLog = join(directory, "netlog.json");
-	let args = getDefaultArgs();
-	if (name == "feature-Spellcheck") {
-		args = args.map(arg => arg.startsWith("--disable-features=") ? arg + ",Spellcheck" : arg);
-		extra.length = 0;
-	}
-	if (name == "preferences-file" || name == "local-state-and-preferences") {
-		mkdirSync(join(directory, "profile", "Default"), { recursive: true });
-		writeFileSync(join(directory, "profile", "Default", "Preferences"), JSON.stringify({ browser: { enable_spellchecking: false }, spellcheck: { dictionaries: [], use_spelling_service: false } }));
-	}
-	if (name == "local-state-and-preferences") {
-		writeFileSync(join(directory, "profile", "Local State"), JSON.stringify({ browser: { enable_spellchecking: false } }));
-	}
-	args.push("--remote-debugging-port=0", "--headless", "--user-data-dir=" + join(directory, "profile"), "--log-net-log=" + netLog, "--net-log-capture-mode=Everything", ...extra, "about:blank");
+	const args = getDefaultArgs();
+	mkdirSync(join(directory, "profile", "Default"), { recursive: true });
+	writeFileSync(join(directory, "profile", "Default", "Preferences"), JSON.stringify(extra));
+	args.push("--remote-debugging-port=0", "--headless", "--user-data-dir=" + join(directory, "profile"), "--log-net-log=" + netLog, "--net-log-capture-mode=Everything", "about:blank");
 	const child = spawn(CHROME, args, { stdio: "ignore" });
 	await new Promise(resolve => setTimeout(resolve, SECONDS * 1000));
 	child.kill("SIGTERM");
