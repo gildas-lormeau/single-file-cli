@@ -96,8 +96,12 @@ test("a plain saved page keeps the attributes of the stylesheet it inlines", opt
 	assertNoWorseThanNoise(comparison, noise);
 	const [openingTag] = new TextDecoder().decode(saved).match(/<style[^>]*>/) || [];
 	assert.ok(openingTag, "the saved page holds no style element");
-	["id=theme", "class=site-theme", "data-role=tokens", "title=\"Site theme\""].forEach(attribute =>
+	["id=theme", "class=site-theme", "data-role=tokens"].forEach(attribute =>
 		assert.ok(openingTag.includes(attribute), "the style element lost " + attribute + ": " + openingTag));
+	// The title is the exception: it puts a stylesheet in a set, and a browser applies one set only.
+	// The capture saves the set the page applied and removes the title, so that the saved page
+	// applies it whatever set a browser would prefer there.
+	assert.doesNotMatch(openingTag, /\btitle=/, "the style element kept the title of the link: " + openingTag);
 	// what the link used to fetch its stylesheet means nothing on the element now holding it
 	assert.doesNotMatch(openingTag, /\brel=|\bhref=/, "the style element kept an attribute of the link: " + openingTag);
 });
