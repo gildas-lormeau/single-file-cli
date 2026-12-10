@@ -32,7 +32,9 @@ const REMOTE_IMAGES_POLICY = /img-src [^;]*http: https:;/;
 const MODES = {
 	linked: ["--block-images", "--link-blocked-images"],
 	blocked: ["--block-images"],
-	alone: ["--link-blocked-images"]
+	alone: ["--link-blocked-images"],
+	selfExtracting: ["--block-images", "--link-blocked-images", "--compress-content"],
+	selfExtractingBlocked: ["--block-images", "--compress-content"]
 };
 
 const capturePromises = new Map();
@@ -57,6 +59,20 @@ test("--link-blocked-images alone changes nothing", { timeout: TEST_TIMEOUT }, a
 	const { page, stderr } = await getCaptureResult("alone");
 	assert.ok(getSource(page, "plain").startsWith(EMBEDDED_IMAGE), "the image must be embedded, stderr: " + stderr);
 	assert.doesNotMatch(page, REMOTE_IMAGES_POLICY, "the policy of the page must stay closed");
+});
+
+// A self-extracting file is a wrapper page with a policy of its own, which stays in force once the
+// page is shown. It did not allow remote images until core 1.28.0, so such a file showed none of its
+// linked images (natural width 0 in Chrome and Firefox). The page itself is compressed in the file:
+// the policy read here is the one of the wrapper.
+test("a self-extracting file lets its linked images load", { timeout: TEST_TIMEOUT }, async () => {
+	const { page, stderr } = await getCaptureResult("selfExtracting");
+	assert.match(page, REMOTE_IMAGES_POLICY, "the policy of the wrapper page must let remote images through, stderr: " + stderr);
+});
+
+test("a self-extracting file with images only blocked keeps its policy closed", { timeout: TEST_TIMEOUT }, async () => {
+	const { page, stderr } = await getCaptureResult("selfExtractingBlocked");
+	assert.doesNotMatch(page, REMOTE_IMAGES_POLICY, "the policy of the wrapper page must stay closed, stderr: " + stderr);
 });
 
 function getCaptureResult(mode) {

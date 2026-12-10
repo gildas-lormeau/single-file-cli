@@ -39,13 +39,29 @@ const FACES = [
 	["HyphenFace", "U+2D", "the hyphen of hyphens: auto"],
 	["SoftHyphenFace", "U+2D", "the hyphen of a soft hyphen"],
 	["CapitalsFace", "U+41-5A", "the capitals of small-caps"],
-	["ButtonFace", "U+53", "the label of a submit button without a value"]
+	["ButtonFace", "U+53", "the label of a submit button without a value"],
+	// core 1.28.0: the text a ::first-letter or a ::first-line covers in a descendant, their own
+	// text-transform and the one of a placeholder, the decimal digits a counter style falls back to
+	// out of its range and the minus sign of a negative number
+	["FirstLetterFace", "U+E9", "the first letter written in a descendant"],
+	["FirstLineFace", "U+5A", "the first line written in a descendant"],
+	["LetterCapitalFace", "U+4B", "the capital of an uppercase first letter"],
+	["PlaceholderFace", "U+48", "the capitals of an uppercase placeholder"],
+	["MarkerDigitFace", "U+34", "the digits a roman marker falls back to"],
+	["MarkerSignFace", "U+2212,U+2D", "the minus sign of a negative marker"]
 ];
 const PAGE = "<!DOCTYPE html><html lang=\"en\"><head><style>" +
-	FACES.map(([family, range], index) => "@font-face{font-family:" + family + ";src:url(data:font/woff2;base64,AAAAAAAAAAA" + "ABCDEF"[index] + ");unicode-range:" + range + "}").join("") +
+	FACES.map(([family, range], index) => "@font-face{font-family:" + family + ";src:url(data:font/woff2;base64,AAAAAAAAAAA" + "ABCDEFIJKLMN"[index] + ");unicode-range:" + range + "}").join("") +
 	"@font-face{font-family:PasswordFace;src:url(data:font/woff2;base64,AAAAAAAAAAAG);unicode-range:U+51}" +
 	"@font-face{font-family:ControlFace;src:url(data:font/woff2;base64,AAAAAAAAAAAH);unicode-range:U+2026}" +
+	"#letter::first-letter{font-family:FirstLetterFace,serif}#line::first-line{font-family:FirstLineFace,serif}" +
+	"#capital::first-letter{font-family:LetterCapitalFace,serif;text-transform:uppercase}" +
+	"#hint::placeholder{font-family:PlaceholderFace,serif;text-transform:uppercase}" +
+	"#roman{list-style:upper-roman}#roman li::marker{font-family:MarkerDigitFace,serif}" +
+	"#negative{list-style:decimal}#negative li::marker{font-family:MarkerSignFace,serif}" +
 	"</style></head><body>" +
+	"<p id=\"letter\"><span>\u00e9lan</span> vital</p><p id=\"line\"><b>Zebra</b> crossing</p><p id=\"capital\">kind words</p>" +
+	"<input id=\"hint\" placeholder=\"hint\"><ol id=\"roman\" start=\"4998\"><li>a</li></ol><ol id=\"negative\" start=\"-2\"><li>a</li></ol>" +
 	"<p style=\"font-family:SpaceFace,serif\">ab\ncd</p>" +
 	"<p style=\"font-family:EllipsisFace,serif;width:60px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis\">abcdefghijklmnopqrstuvwxyz</p>" +
 	"<p style=\"font-family:HyphenFace,serif;width:60px;hyphens:auto\">incomprehensibilities</p>" +

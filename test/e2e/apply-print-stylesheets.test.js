@@ -26,15 +26,21 @@ import { cliDirectory, fastCaptureArgs } from "../target.js";
 const execFileAsync = promisify(execFile);
 const TEST_TIMEOUT = 180000;
 const SCREEN_LAYOUT = "navigation,article";
-const PRINT_LAYOUT = "article,print-note,linked-note";
+const PRINT_LAYOUT = "article,print-note,linked-note,twice-note,escaped-note";
 // the navigation is hidden on paper by a rule of the page, the two notes are hidden on screens: one
-// by a rule under @media screen, the other until a stylesheet linked with media="print" shows it
+// by a rule under @media screen, the other until a stylesheet linked with media="print" shows it.
+// Two more are hidden on screens in ways the pass missed until core 1.28.0: by a screen stylesheet
+// the page carries twice (the second copy was neither rewritten nor removed), and under a media
+// type written with an escape
 const PAGE = "<html><head><title>Print</title>" +
 	"<style>#linked-note{display:none}@media screen{#print-note{display:none}}@media print{#navigation{display:none}}</style>" +
 	"<link rel=\"stylesheet\" media=\"print\" href=\"print.css\">" +
-	"</head><body><nav id=\"navigation\">navigation</nav><p id=\"article\">article</p><p id=\"print-note\">note</p><p id=\"linked-note\">note</p></body></html>";
+	"<style media=\"screen\">#twice-note{display:none}</style><style media=\"screen\">#twice-note{display:none}</style>" +
+	"<style>@media scr\\65 en{#escaped-note{display:none}}</style>" +
+	"</head><body><nav id=\"navigation\">navigation</nav><p id=\"article\">article</p><p id=\"print-note\">note</p><p id=\"linked-note\">note</p>" +
+	"<p id=\"twice-note\">note</p><p id=\"escaped-note\">note</p></body></html>";
 const PRINT_SHEET = "#linked-note{display:block}";
-const DISPLAYED_SCRIPT = "addEventListener(\"load\",()=>{document.body.dataset.displayed=[\"navigation\",\"article\",\"print-note\",\"linked-note\"]" +
+const DISPLAYED_SCRIPT = "addEventListener(\"load\",()=>{document.body.dataset.displayed=[\"navigation\",\"article\",\"print-note\",\"linked-note\",\"twice-note\",\"escaped-note\"]" +
 	".filter(id=>document.getElementById(id)&&getComputedStyle(document.getElementById(id)).display!=\"none\").join(\",\");});";
 
 // The control: it shows that the second capture does tell the two layouts apart, and that the page

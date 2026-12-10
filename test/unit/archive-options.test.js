@@ -26,7 +26,10 @@ const FORWARDED = [
 	"insertSingleFileComment", "removeSavedDate", "createRootDirectory", "declareAppendedData",
 	"embeddedImage", "embeddedPdf", "extractDataFromPage", "includeBOM", "insertCanonicalLink",
 	"insertMetaCSP", "insertMetaNoIndex", "maxAppendedDataLength", "preventAppendedData",
-	"selfExtractingArchive", "zipWorkerURI"
+	"selfExtractingArchive", "zipWorkerURI",
+	// core 1.28.0: the wrapper page of an archive must allow the images linked to their original
+	// address, or a self-extracting file shows none of them
+	"blockImages", "linkBlockedImages"
 ];
 
 test("every compression option is either forwarded to the archive or deliberately withheld", () => {
