@@ -37,7 +37,7 @@ const PAGE = `<html><head><title>selection in slotted content</title></head><bod
 	<script>
 		define("x-shell", "<header class=banner>banner</header><div class=main><slot></slot></div><div class=side><slot name=side><em>no menu</em></slot></div>");
 		define("x-pass", "<x-inner><slot></slot><b>label</b></x-inner>");
-		define("x-inner", "<section class=inner><slot></slot></section><footer class=inner-footer>inner footer</footer>");
+		define("x-inner", "<section class=inner>inner-text<slot></slot></section><footer class=inner-footer>inner footer</footer>");
 		define("x-leaf", "<span class=leaf>leaf content</span>");
 		function define(name, content) {
 			customElements.define(name, class extends HTMLElement {
@@ -71,6 +71,14 @@ test("the rest of these shadow roots is hidden or removed", { timeout: TEST_TIME
 	});
 });
 
+// the text written next to a slot, in no element of its own, was saved with the selection: only
+// elements were hidden or removed around a kept slot
+test("the text written next to a kept slot is not saved", { timeout: TEST_TIMEOUT }, async () => {
+	await withSavedPage(["--selected-elements-selector=article"], content => {
+		assert.doesNotMatch(content, /inner-text/);
+	});
+});
+
 test("the shadow root of a host inside the selection is saved whole", { timeout: TEST_TIMEOUT }, async () => {
 	await withSavedPage(["--selected-elements-selector=article"], content => {
 		assert.match(getShadowRoot(content, "x-leaf"), /<span class=leaf>leaf content<\/span>/);
@@ -89,6 +97,7 @@ test("control: without a selection the shadow roots are saved whole", { timeout:
 		assert.match(shellRoot, /banner<\/header>/);
 		assert.match(shellRoot, /<slot name=side><em>no menu<\/em><\/slot>/);
 		assert.match(getShadowRoot(content, "x-inner"), /inner footer/);
+		assert.match(getShadowRoot(content, "x-inner"), /inner-text/);
 	});
 });
 
