@@ -85,6 +85,19 @@ await build({
   plugins: [],
 });
 
+await build({
+  entryPoints: [
+    core + '/core/opentimestamps.js'
+  ],
+  bundle: true,
+  outfile: lib + '/single-file-opentimestamps.js',
+  platform: 'neutral',
+  sourcemap: false,
+  minify: false,
+  format: 'esm',
+  plugins: [],
+});
+
 const SCRIPTS = [
 	lib + '/single-file.js',
 	lib + '/single-file-bootstrap.js',

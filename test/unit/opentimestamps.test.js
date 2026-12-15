@@ -1,4 +1,6 @@
-// --add-proof writes a detached timestamp file without the OpenTimestamps library. The file is
+// --add-proof writes a detached timestamp file without the OpenTimestamps library. The module comes
+// from single-file-core (core/opentimestamps.js, built into lib/single-file-opentimestamps.js),
+// which tests it with an injected fetch: here the same cases go over HTTP. The file is
 // read back here with the reader of the tests, which shares no code with the module and executes
 // the operations as a verifier does: the checks are on where the file leads from the data, not
 // on its bytes. The format was also checked by hand against the official client, which reads,
@@ -12,7 +14,7 @@ import { Buffer } from "node:buffer";
 import { importLibModule } from "../target.js";
 import { readProof, startCalendar, sha256 } from "../ots.js";
 
-const { createProof, DEFAULT_CALENDAR_URLS } = await importLibModule("opentimestamps.js");
+const { createProof, DEFAULT_CALENDAR_URLS } = await importLibModule("single-file-opentimestamps.js");
 const DATA = new TextEncoder().encode("<html><body>saved page</body></html>");
 const CLOSED_PORT_URL = "http://127.0.0.1:1";
 // in the answer of the calendar of the tests: an append of 8 bytes and a SHA-256, then the attestation

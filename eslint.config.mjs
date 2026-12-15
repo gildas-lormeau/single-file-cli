@@ -1,7 +1,7 @@
 import js from "@eslint/js";
 
 export default [
-	{ ignores: ["lib/single-file-archive.js", "lib/single-file-filename.js", "lib-dev/**", ".dev/**"] },
+	{ ignores: ["lib/single-file-archive.js", "lib/single-file-filename.js", "lib/single-file-opentimestamps.js", "lib-dev/**", ".dev/**"] },
 	js.configs.recommended,
 	{
 		languageOptions: {

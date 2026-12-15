@@ -25,7 +25,8 @@
 
 import { Buffer } from "node:buffer";
 import { canonicalize, sha256 } from "./lib/manifest.js";
-import { createProof, PROOF_FILENAME_SUFFIX } from "./lib/opentimestamps.js";
+import { createProof, PROOF_FILENAME_SUFFIX } from "./lib/single-file-opentimestamps.js";
+import { version } from "./lib/version.js";
 import { getProxyFetchOptions } from "./lib/cdp-client-util.js";
 import * as cdpBackend from "./lib/cdp-client.js";
 import * as bidiBackend from "./lib/bidi-client.js";
@@ -36,6 +37,7 @@ import { Deno, path } from "./lib/deno-polyfill.js";
 
 const VALID_URL_TEST = /^(https?|file):\/\//;
 const INVALID_STRING_LENGTH_ERROR_MESSAGE = "Invalid string length";
+const PROOF_USER_AGENT_PREFIX = "single-file-cli/";
 const PAGE_TOO_LARGE_ERROR_MESSAGE = "The page is too large to be written as one HTML string, save it as a self-extracting ZIP file with --compress-content, or reduce its resources with --remove-alternative-images, --max-resource-size or --block-images";
 
 const ARCHIVE_EXCLUDED_OPTION_NAMES = ["disableCompression", "insertTextBody", "password", "url"];
@@ -524,7 +526,9 @@ async function reportError(error, options) {
 async function writeProofFile(filename, content, options) {
 	const bytes = typeof content == "string" ? new TextEncoder().encode(content) : content;
 	const calendarUrls = options.proofCalendarUrls && options.proofCalendarUrls.length ? options.proofCalendarUrls : undefined;
-	const { proof, failures } = await createProof(bytes, { calendarUrls, fetchOptions: getProxyFetchOptions(options) });
+	// the module is built from single-file-core, which the extensions share: it knows nothing of this
+	// tool, so the name the servers see in their logs is given here
+	const { proof, failures } = await createProof(bytes, { calendarUrls, fetchOptions: getProxyFetchOptions(options), userAgent: PROOF_USER_AGENT_PREFIX + version });
 	failures.forEach(({ url, message }) =>
 		console.error(`Warning: no timestamp from ${url} (${message}), the proof of ${filename} was made with the other servers`)); // eslint-disable-line no-console
 	await writeFile(filename + PROOF_FILENAME_SUFFIX, proof, { createNew: options.filenameConflictAction != "overwrite" });

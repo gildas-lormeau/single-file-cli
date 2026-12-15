@@ -54,6 +54,9 @@ for (const compressContent of [false, true]) {
 				calendars.forEach((calendar, indexCalendar) =>
 					assert.deepEqual(attestations[indexCalendar].message, calendar.requests[0].message, "the proof does not lead to the commitment of the server"));
 				assert.equal(JSON.parse(stdout).proofFilename, outputPath + ".ots");
+				// the module that sends the requests is shared with the extensions and sets no name of its own;
+				// a development build has a suffix after the version
+				assert.match(calendars[0].requests[0].headers["user-agent"], /^single-file-cli\/\d+\.\d+\.\d+/, "the servers are not told which tool asked");
 				assert.deepEqual((await readdir(directory)).sort(), ["out.html", "out.html.ots"]);
 			});
 		} finally {

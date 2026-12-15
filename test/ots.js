@@ -1,5 +1,5 @@
 // A reader of detached timestamp files and a calendar server for the tests of --add-proof. The
-// reader shares no code with lib/opentimestamps.js: it executes the operations of the file from
+// reader shares no code with the module that writes them (core/opentimestamps.js in single-file-core): it executes the operations of the file from
 // the digest of the data, as a verifier does, and returns the message each attestation commits
 // to. The server answers like a public calendar and keeps what it committed to, so a test can
 // check that the file leads from the saved bytes to that commitment.
