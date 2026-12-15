@@ -62,7 +62,7 @@ const CATEGORIES = [
 ];
 
 const OPTIONS_INFO = [{
-	"browser-server": { description: "Server to connect to", type: "string", alias: "browser-remote-debugging-url" },
+	"browser-server": { description: "URL of a running browser to connect to instead of launching one: the address of its remote debugging port, e.g. http://127.0.0.1:9222 (a ws:// URL of the same port is accepted too)", type: "string", alias: "browser-remote-debugging-url" },
 	"browser-headless": { description: "Run the browser in headless mode", type: "boolean", defaultValue: true },
 	"browser-executable-path": { description: "Path to chrome/chromium executable", type: "string" },
 	"browser-engine": { description: "Browser engine to use (chromium, firefox). Firefox is driven through WebDriver BiDi and has limitations: --create-browser-profile is not available, --browser-mobile-emulation only sets the viewport size and scale factor, --emulate-media-feature and the pause of --browser-debug are ignored, the requests of service workers do not get the blocked URL patterns and extra HTTP headers, navigator.webdriver is true in the page, and Trusted Types are switched off in the browser", type: "string", defaultValue: "chromium" },
