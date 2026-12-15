@@ -5,8 +5,11 @@
 // With Chromium, it runs in an isolated world that is given an empty policy, so the page keeps its
 // own: the script of the page is still refused. With Firefox, it runs in a sandbox of WebDriver
 // BiDi, which the policy of the page applies to and which nothing can exempt: the save failed with
-// "Sink type mismatch violation blocked by CSP" (fonts.google.com). Trusted Types are switched off
-// in the temporary profile of Firefox, so the script of the page is not refused there either.
+// "Sink type mismatch violation blocked by CSP" (fonts.google.com). For Firefox the two Trusted
+// Types directives are removed from the policy the documents are served with, so the script of the
+// page is not refused there either; the rest of the policy is kept. The first way was a preference
+// switching Trusted Types off in the temporary profile: Firefox 162 no longer has it, and the two
+// save tests below failed the day that version was installed.
 //
 // A frame of another site is rendered in another process, where the empty policy has to be given
 // again: without it the frame never answered, and it was saved empty after a wait of 13 seconds
@@ -27,6 +30,20 @@ import { cliDirectory, firefox, fastCaptureArgs } from "../target.js";
 const execFileAsync = promisify(execFile);
 const TEST_TIMEOUT = 120000;
 const POLICY = "require-trusted-types-for 'script'";
+// The shape of the policies of Google Fonts and YouTube: the Trusted Types directives come first
+// and others follow, in a header holding two policies. Removing the directives left a value
+// starting with a space, which Firefox refused: the response stayed blocked and the save of
+// fonts.google.com ended with "Load timeout". The second policy only holds a directive to remove.
+const LONG_POLICY = "require-trusted-types-for 'script'; trusted-types one two; script-src 'unsafe-inline', require-trusted-types-for 'script'";
+const LONG_POLICY_PAGE = `<html><head><title>trusted types</title></head><body><p>page text</p>
+<script>
+try {
+	eval("1");
+	document.body.dataset.eval = "allowed";
+} catch (error) {
+	document.body.dataset.eval = "refused";
+}
+</script></body></html>`;
 const PAGE = `<html><head><title>trusted types</title></head><body><p>page text</p>
 <script>
 try {
@@ -49,7 +66,7 @@ test("a page enforcing Trusted Types is saved", { timeout: TEST_TIMEOUT }, async
 	assert.match(content, /page text/);
 });
 
-test("the policy of the page still applies to its own script", { timeout: TEST_TIMEOUT, skip: firefox && "Trusted Types are switched off in the profile of Firefox" }, async () => {
+test("the policy of the page still applies to its own script", { timeout: TEST_TIMEOUT, skip: firefox && "the Trusted Types directives are removed from the policy of the documents for Firefox" }, async () => {
 	const content = await getCaptureResult();
 	assert.match(content, /data-sink="?refused/, "the script of the page was not refused: the page was not served with its policy, or the policy was lifted for the page");
 });
@@ -60,12 +77,18 @@ test("a frame of another site enforcing Trusted Types is saved", { timeout: TEST
 	assert.ok(content.includes(INNER_FRAME_TEXT), "the frame inside the frame was saved empty");
 });
 
-test("the policy of the frame still applies to its own script", { timeout: TEST_TIMEOUT, skip: firefox && "Trusted Types are switched off in the profile of Firefox" }, async () => {
+test("the policy of the frame still applies to its own script", { timeout: TEST_TIMEOUT, skip: firefox && "the Trusted Types directives are removed from the policy of the documents for Firefox" }, async () => {
 	const content = await getFrameCaptureResult();
 	// the frame is saved in a srcdoc attribute, where the quotes are written as entities
 	const sinks = content.match(/data-sink=(?:"|&quot;|&amp;quot;)?(?:refused|allowed)/g) || [];
 	assert.equal(sinks.length, 2, "the scripts of the two frames did not run");
 	assert.ok(sinks.every(sink => sink.endsWith("refused")), "the script of a frame was not refused: the frame was not served with its policy, or the policy was lifted for the frame");
+});
+
+test("a page whose policy holds other directives is saved and keeps them", { timeout: TEST_TIMEOUT }, async () => {
+	const content = await savePage(LONG_POLICY_PAGE, LONG_POLICY);
+	assert.match(content, /page text/);
+	assert.match(content, /data-eval="?refused/, "eval was not refused in the page: the rest of its policy was lifted");
 });
 
 function getFrameCaptureResult() {
@@ -105,9 +128,9 @@ function getCaptureResult() {
 	return capturePromise;
 }
 
-async function savePage() {
+async function savePage(page = PAGE, policy = POLICY) {
 	const server = createServer((request, response) =>
-		response.writeHead(200, { "content-type": "text/html", "content-security-policy": POLICY }).end(PAGE));
+		response.writeHead(200, { "content-type": "text/html", "content-security-policy": policy }).end(page));
 	await new Promise(resolve => server.listen(0, "localhost", resolve));
 	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
 	try {
