@@ -42,7 +42,10 @@ test("extra HTTP headers do not make cross-origin resources send a preflight", {
 		const url = "http://localhost:" + server.address().port + "/top.html";
 		await execFileAsync(process.execPath, [
 			"single-file-node.js", ...fastCaptureArgs, url, outputPath,
-			"--http-header", "x-test-header=yes"
+			"--http-header", "x-test-header=yes",
+			// the stylesheet is on another origin than the page, which no longer gets the header
+			// unless it is listed
+			"--http-header-origin", new URL(styleUrl).origin
 		], { cwd: cliDirectory });
 		const content = await readFile(outputPath, "utf8");
 		assert.ok(!requests.some(({ method }) => method === "OPTIONS"), "the extra HTTP header made the request send a preflight");
@@ -128,6 +131,125 @@ test("extra HTTP headers do not make cross-origin resources send a preflight", {
 			listedServer.close();
 			otherServer.close();
 		}
+	});
+});
+
+// Without --http-header-origin the headers used to go to every host. They now go to the origin of
+// the page only, and "*" asks for every host again. When the page is redirected, the headers
+// follow it to the same host with or without "www." and from http to https, the way a site sends
+// to its canonical address, and to no other host: a site that redirects to a login provider would
+// hand it the token otherwise. The page below is reached through a redirection from another host
+// and loads one resource from each of three origins: the one the capture was started on, its
+// own, and a third one. Each resource is requested by the browser and again outside it, as above.
+[
+	{ label: "a header that is not safelisted", name: "x-test-token", value: "secret" },
+	{ label: "a safelisted header", name: "accept-language", value: "tlh" }
+].forEach(({ label, name, value }) => {
+	const run = async (args, check) => {
+		const requests = [];
+		const createTestServer = (host, hostname, getPage) => {
+			const testServer = createServer((request, response) => {
+				const { pathname } = new URL(request.url, "http://localhost");
+				requests.push({ host, pathname, header: request.headers[name], browser: request.headers["sec-fetch-dest"] !== undefined });
+				if (pathname === "/start") {
+					response.writeHead(302, { location: getPage() }).end();
+				} else if (pathname === "/top.html") {
+					response.writeHead(200, { "content-type": "text/html" }).end(getPage());
+				} else {
+					response.writeHead(200, { "content-type": "application/octet-stream" }).end("resource");
+				}
+			});
+			return new Promise(resolve => testServer.listen(0, hostname, () => resolve(testServer)));
+		};
+		const otherServer = await createTestServer("other", "127.0.0.1");
+		const otherOrigin = "http://127.0.0.1:" + otherServer.address().port;
+		let startOrigin;
+		const pageServer = await createTestServer("page", "localhost", () =>
+			"<html><body><img src=\"/direct.bin\"><img src=\"" + startOrigin + "/direct.bin\"><img src=\"" + otherOrigin + "/direct.bin\"><p>page</p></body></html>");
+		const pageOrigin = "http://localhost:" + pageServer.address().port;
+		const startServer = await createTestServer("start", "127.0.0.1", () => pageOrigin + "/top.html");
+		startOrigin = "http://127.0.0.1:" + startServer.address().port;
+		const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
+		try {
+			await execFileAsync(process.execPath, [
+				"single-file-node.js", ...fastCaptureArgs, startOrigin + "/start", join(directory, "out.html"),
+				"--http-header", name + "=" + value, ...args
+			], { cwd: cliDirectory });
+			// every request counted below was made: an origin that received nothing would pass too
+			assert.equal(requests.filter(({ host, pathname }) => host === "start" && pathname === "/start").length, 1, "the capture did not start on the redirection");
+			assert.equal(requests.filter(({ host, pathname }) => host === "page" && pathname === "/top.html").length, 1, "the page was not reached");
+			["start", "other"].forEach(host => {
+				assert.ok(requests.some(request => request.host === host && request.pathname === "/direct.bin" && request.browser), "the browser did not request the resource of " + host);
+				assert.ok(requests.some(request => request.host === host && request.pathname === "/direct.bin" && !request.browser), "no request made outside the browser for the resource of " + host);
+			});
+			check(host => requests.filter(request => request.host === host));
+		} finally {
+			await rm(directory, { recursive: true });
+			startServer.close();
+			pageServer.close();
+			otherServer.close();
+		}
+	};
+
+	test("extra HTTP headers are sent to the origin of the page only by default: " + label, { timeout: 120000 }, async () => {
+		await run([], getRequests => {
+			assert.deepEqual(getRequests("start").filter(({ header }) => header !== value), [], "a request to the origin the capture started on went without the header");
+			assert.deepEqual(getRequests("page").filter(({ header }) => header === value), [], "the host the page was redirected to received the header");
+			assert.deepEqual(getRequests("other").filter(({ header }) => header === value), [], "another origin received the header");
+		});
+	});
+
+	// one server answers for both names, on the same port: the browsers resolve every name under
+	// "localhost" to the machine itself. The requests made outside the browser are not counted,
+	// whether the runtime resolves "www.localhost" depends on the system
+	test("extra HTTP headers follow a redirection of the page to its www. host: " + label, { timeout: 120000 }, async () => {
+		const requests = [];
+		const otherServer = createServer((request, response) => {
+			requests.push({ host: "other", header: request.headers[name] });
+			response.writeHead(200, { "content-type": "application/octet-stream" }).end("resource");
+		});
+		await new Promise(resolve => otherServer.listen(0, "127.0.0.1", resolve));
+		const otherOrigin = "http://127.0.0.1:" + otherServer.address().port;
+		const server = createServer((request, response) => {
+			const { pathname } = new URL(request.url, "http://localhost");
+			const canonical = request.headers.host.startsWith("www.");
+			requests.push({ host: canonical ? "www" : "bare", pathname, header: request.headers[name] });
+			if (!canonical && pathname === "/start") {
+				response.writeHead(302, { location: "http://www." + request.headers.host + "/top.html" }).end();
+			} else if (pathname === "/top.html") {
+				response.writeHead(200, { "content-type": "text/html" }).end(
+					"<html><body><img src=\"/direct.bin\"><img src=\"" + otherOrigin + "/direct.bin\"><p>page</p></body></html>");
+			} else {
+				response.writeHead(200, { "content-type": "application/octet-stream" }).end("resource");
+			}
+		});
+		await new Promise(resolve => server.listen(0, "localhost", resolve));
+		const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
+		try {
+			await execFileAsync(process.execPath, [
+				"single-file-node.js", ...fastCaptureArgs, "http://localhost:" + server.address().port + "/start", join(directory, "out.html"),
+				"--http-header", name + "=" + value
+			], { cwd: cliDirectory });
+			const find = (host, pathname) => requests.filter(request => request.host === host && (!pathname || request.pathname === pathname));
+			assert.equal(find("bare", "/start").length, 1, "the capture did not start on the redirection");
+			assert.ok(find("www", "/top.html").length, "the page was not reached on its www. host");
+			assert.ok(find("www", "/direct.bin").length, "the resource of the page was not requested");
+			assert.ok(find("other").length, "the resource of the other origin was not requested");
+			assert.equal(find("bare", "/start")[0].header, value, "the first request of the page went without the header");
+			assert.deepEqual(find("www").filter(({ header }) => header !== value), [], "a request to the www. host went without the header");
+			assert.deepEqual(find("other").filter(({ header }) => header === value), [], "another origin received the header");
+		} finally {
+			await rm(directory, { recursive: true });
+			server.close();
+			otherServer.close();
+		}
+	});
+
+	test("--http-header-origin=* sends the extra HTTP headers to every host: " + label, { timeout: 120000 }, async () => {
+		await run(["--http-header-origin", "*"], getRequests => {
+			["start", "page", "other"].forEach(host =>
+				assert.deepEqual(getRequests(host).filter(({ header }) => header !== value), [], "a request to " + host + " went without the header"));
+		});
 	});
 });
 

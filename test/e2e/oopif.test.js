@@ -46,7 +46,9 @@ test("blocked URL patterns and extra HTTP headers apply in cross-origin frames",
 		await execFileAsync(process.execPath, [
 			"single-file-node.js", ...fastCaptureArgs, url, outputPath,
 			"--blocked-URL-pattern", "tracker",
-			"--http-header", "x-test-header=yes"
+			"--http-header", "x-test-header=yes",
+			// the frame is on another origin than the page, which only gets the header when listed
+			"--http-header-origin", new URL(frameUrl).origin
 		], { cwd: cliDirectory });
 		const content = await readFile(outputPath, "utf8");
 		assert.ok(!content.includes(BLOCKED_STYLE), "a blocked stylesheet leaked into the frame");

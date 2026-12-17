@@ -260,6 +260,9 @@ test("the origins of the extra HTTP headers are origins and nothing else", () =>
 		"--http-header-origin", "file:///tmp/"
 	]);
 	assert.deepEqual(options.httpHeaderOrigins, ["https://example.com", "http://example.org:8080"]);
+	// "*" alone stands for every host
+	assert.deepEqual(parse(["--http-header", "x-token=1", "--http-header-origin", "*"]).httpHeaderOrigins, ["*"]);
+	assert.deepEqual(parseArgs(["--http-header", "x-token=1", "--http-header-origin", "*.example.com"]).invalidOptions, [{ name: "http-header-origin", value: "*.example.com" }]);
 	assert.deepEqual(invalidOptions.map(({ name, value }) => name + " " + value), [
 		"http-header-origin https://example.net/path",
 		"http-header-origin example.com",

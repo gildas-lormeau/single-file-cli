@@ -97,8 +97,8 @@ const OPTIONS_INFO = [{
 	"platform": { description: "Platform of the browser (default value is \"Android\" when using --browser-mobile-emulation)", type: "string" },
 	"emulate-media-feature": { description: "Emulate a media feature. The syntax is <name>:<value>, e.g. \"prefers-color-scheme:dark\"", type: "string[]" }
 }, {
-	"http-header": { description: "Extra HTTP header, written as name=value. It is sent with every request, to every host the page loads resources from, unless --http-header-origin is set", type: "string[]" },
-	"http-header-origin": { description: "Origin the extra HTTP headers are sent to, for example https://example.com. When set, the hosts that are not listed do not receive the headers of --http-header", type: "string[]" },
+	"http-header": { description: "Extra HTTP header, written as name=value. It is sent to the origin of the page only, unless --http-header-origin is set; it follows a redirection of the page to the same host with or without www., and from http to https", type: "string[]" },
+	"http-header-origin": { description: "Origin the extra HTTP headers are sent to, for example https://example.com. When set, the headers of --http-header are sent to the listed origins only, the origin of the page included; * sends them to every host the page loads resources from", type: "string[]" },
 	"http-proxy-server": { description: "Proxy address. It also applies to the requests made outside the browser when running on Deno; on Node.js, these requests are refused instead of bypassing the proxy", type: "string" },
 	"http-proxy-username": { description: "HTTP username", type: "string" },
 	"http-proxy-password": { description: "HTTP password", type: "string" },
@@ -264,6 +264,7 @@ const CRAWL_LINKS_DEPENDENT_OPTIONS = {
 	crawlRewriteRules: "--crawl-rewrite-rule"
 };
 const HTTP_PROTOCOL_TEST = /^https?:$/;
+const ALL_HTTP_HEADER_ORIGINS = "*";
 
 export { getOptions, getDefaultOptions, parseArgs, applySettings, parseUrlsFile };
 
@@ -606,7 +607,9 @@ function parseArgs(args, setDefaultValues = true) {
 		// an origin and nothing else: a value with a path would read as a rule on that path, which
 		// is not applied
 		result.options.httpHeaderOrigins = result.options.httpHeaderOrigins.map(value => {
-			const origin = getHttpOrigin(value);
+			// "*" alone stands for every host, which was the rule before the headers were limited
+			// to the origin of the page
+			const origin = value == ALL_HTTP_HEADER_ORIGINS ? value : getHttpOrigin(value);
 			if (!origin) {
 				invalidOptions.push({ name: "http-header-origin", value });
 			}
