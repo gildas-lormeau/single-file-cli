@@ -69,6 +69,9 @@ async function initialize(options) {
 	if ((options.embedPdf || options.embeddedPdf || options.embedScreenshot || options.embeddedImage) && !options.compressContent) {
 		throw new Error("--embed-pdf, --embedded-pdf, --embed-screenshot and --embedded-image require --compress-content");
 	}
+	if (options.httpHeaderOrigins && options.httpHeaderOrigins.length && !options.httpHeaders) {
+		throw new Error("--http-header-origin requires --http-header");
+	}
 	if (options.dumpJson && options.outputJson) {
 		throw new Error("--dump-json is not compatible with --output-json, which already writes the JSON in place of the page");
 	}

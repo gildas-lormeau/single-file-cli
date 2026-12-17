@@ -249,3 +249,20 @@ test("the api defaults are the command line defaults plus a named overlay", () =
 	assert.deepEqual(differing, Object.keys(API_ONLY_DEFAULTS));
 	assert.deepEqual(Object.keys(API_ONLY_DEFAULTS), ["backgroundSave", "saveFavicon"]);
 });
+
+test("the origins of the extra HTTP headers are origins and nothing else", () => {
+	const { options, invalidOptions } = parseArgs([
+		"--http-header", "x-token=1",
+		"--http-header-origin", "https://example.com",
+		"--http-header-origin", "HTTP://Example.org:8080/",
+		"--http-header-origin", "https://example.net/path",
+		"--http-header-origin", "example.com",
+		"--http-header-origin", "file:///tmp/"
+	]);
+	assert.deepEqual(options.httpHeaderOrigins, ["https://example.com", "http://example.org:8080"]);
+	assert.deepEqual(invalidOptions.map(({ name, value }) => name + " " + value), [
+		"http-header-origin https://example.net/path",
+		"http-header-origin example.com",
+		"http-header-origin file:///tmp/"
+	]);
+});

@@ -21,6 +21,8 @@
  *   Source.
  */
 
+/* global URL */
+
 import { version } from "./lib/version.js";
 import { DEFAULT_MAX_APPENDED_DATA_LENGTH } from "./lib/single-file-archive.js";
 import { DEFAULT_REPLACED_CHARACTERS, DEFAULT_REPLACEMENT_CHARACTER, DEFAULT_REPLACEMENT_CHARACTERS } from "./lib/single-file-filename.js";
@@ -95,7 +97,8 @@ const OPTIONS_INFO = [{
 	"platform": { description: "Platform of the browser (default value is \"Android\" when using --browser-mobile-emulation)", type: "string" },
 	"emulate-media-feature": { description: "Emulate a media feature. The syntax is <name>:<value>, e.g. \"prefers-color-scheme:dark\"", type: "string[]" }
 }, {
-	"http-header": { description: "Extra HTTP header", type: "string[]" },
+	"http-header": { description: "Extra HTTP header, written as name=value. It is sent with every request, to every host the page loads resources from, unless --http-header-origin is set", type: "string[]" },
+	"http-header-origin": { description: "Origin the extra HTTP headers are sent to, for example https://example.com. When set, the hosts that are not listed do not receive the headers of --http-header", type: "string[]" },
 	"http-proxy-server": { description: "Proxy address. It also applies to the requests made outside the browser when running on Deno; on Node.js, these requests are refused instead of bypassing the proxy", type: "string" },
 	"http-proxy-username": { description: "HTTP username", type: "string" },
 	"http-proxy-password": { description: "HTTP password", type: "string" },
@@ -260,6 +263,8 @@ const CRAWL_LINKS_DEPENDENT_OPTIONS = {
 	crawlExternalLinksMaxDepth: "--crawl-external-links-max-depth",
 	crawlRewriteRules: "--crawl-rewrite-rule"
 };
+const HTTP_PROTOCOL_TEST = /^https?:$/;
+
 export { getOptions, getDefaultOptions, parseArgs, applySettings, parseUrlsFile };
 
 function parseUrlsFile(content) {
@@ -597,6 +602,17 @@ function parseArgs(args, setDefaultValues = true) {
 		});
 		result.options.httpHeaders = headers;
 	}
+	if (result.options.httpHeaderOrigins) {
+		// an origin and nothing else: a value with a path would read as a rule on that path, which
+		// is not applied
+		result.options.httpHeaderOrigins = result.options.httpHeaderOrigins.map(value => {
+			const origin = getHttpOrigin(value);
+			if (!origin) {
+				invalidOptions.push({ name: "http-header-origin", value });
+			}
+			return origin;
+		}).filter(Boolean);
+	}
 	if (result.options.emulateMediaFeatures) {
 		result.options.emulateMediaFeatures = result.options.emulateMediaFeatures
 			.map(feature => {
@@ -707,6 +723,16 @@ function parseCharacters(characters) {
 		// eslint-disable-next-line no-unused-vars
 	} catch (_error) {
 		return characters;
+	}
+}
+
+function getHttpOrigin(value) {
+	try {
+		const { protocol, origin, pathname, search, hash } = new URL(value);
+		return HTTP_PROTOCOL_TEST.test(protocol) && pathname == "/" && !search && !hash ? origin : undefined;
+		// eslint-disable-next-line no-unused-vars
+	} catch (_error) {
+		return;
 	}
 }
 
