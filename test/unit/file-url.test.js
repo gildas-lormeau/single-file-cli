@@ -46,7 +46,8 @@ test("fetch returns 404 for a missing file URL", async () => {
 // test on the start of the string would miss: Deno reads all of them
 test("a local file is not read for a page from the web, however the URL is written", () => {
 	const pageUrl = "https://example.com/page.html";
-	["file:///etc/hosts", "FILE:///etc/hosts", "file:/etc/hosts", "file://localhost/etc/hosts", " file:///etc/hosts"].forEach(url =>
+	// the URL with a host is a network path on Windows (a UNC path): reading it contacts that host
+	["file:///etc/hosts", "FILE:///etc/hosts", "file:/etc/hosts", "file://localhost/etc/hosts", " file:///etc/hosts", "file://host.example/share/file", "file:////host.example/share/file"].forEach(url =>
 		assert.equal(isLocalFileFetchAllowed(url, { pageUrl, documentUrl: pageUrl }), false, url));
 });
 
