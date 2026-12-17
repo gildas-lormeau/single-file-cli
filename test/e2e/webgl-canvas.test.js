@@ -23,7 +23,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
-import { cliDirectory, fastCaptureArgs } from "../target.js";
+import { cliDirectory, fastCaptureArgs, firefox } from "../target.js";
 import { decodeImage } from "../png.js";
 
 const execFileAsync = promisify(execFile);
@@ -31,6 +31,12 @@ const TEST_TIMEOUT = 180000;
 const CANVAS_SIZE = 64;
 const GREEN = [0, 255, 0, 255];
 const TRANSPARENT = [0, 0, 0, 0];
+// Chrome 159 gives a page no WebGL context on a machine without a GPU unless software WebGL is
+// asked for: getContext returned null, the script of the page stopped there and every canvas was
+// saved blank, the 2D one included. Seen on the CI when its image went from Chrome 158 to 159
+// (2026-12-17), and with --disable-gpu on a Mac. The switch is named "unsafe" for pages that are
+// not trusted, which is why the tool does not pass it itself; the page of this test is ours.
+const SOFTWARE_WEBGL_ARGS = firefox ? [] : ["--browser-arg=--enable-unsafe-swiftshader"];
 const DRAW_SCRIPT = "function draw(id,type){const gl=document.getElementById(id).getContext(type);(function frame(){gl.clearColor(0,1,0,1);gl.clear(gl.COLOR_BUFFER_BIT);requestAnimationFrame(frame);})();}";
 const FRAME_PAGE = "<!doctype html><canvas id=\"in-frame\" width=\"" + CANVAS_SIZE + "\" height=\"" + CANVAS_SIZE + "\"></canvas><script>" + DRAW_SCRIPT + "draw(\"in-frame\",\"webgl\");</script>";
 const CANVAS_IDS = ["webgl", "experimental-webgl", "webgl2", "2d"];
@@ -68,7 +74,7 @@ async function capture(args) {
 	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
 	try {
 		const savedPath = join(directory, "saved.html");
-		await execFileAsync(process.execPath, ["single-file-node.js", ...fastCaptureArgs, ...args, "http://localhost:" + server.address().port + "/", savedPath], { cwd: cliDirectory });
+		await execFileAsync(process.execPath, ["single-file-node.js", ...fastCaptureArgs, ...SOFTWARE_WEBGL_ARGS, ...args, "http://localhost:" + server.address().port + "/", savedPath], { cwd: cliDirectory });
 		return getCanvasPixels(await readFile(savedPath, "utf-8"));
 	} finally {
 		await rm(directory, { recursive: true });

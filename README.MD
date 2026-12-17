@@ -16,6 +16,7 @@ It runs through Deno as a standalone script injected into the web page via the C
 - [Run](#run)
 - [Proof of existence](#proof-of-existence)
 - [Browser sandbox](#browser-sandbox)
+- [WebGL canvases on a machine without a GPU](#webgl-canvases-on-a-machine-without-a-gpu)
 - [Compile executables](#compile-executables)
 - [License](#license)
 
@@ -265,6 +266,15 @@ On Linux, the browser is launched with `--no-sandbox`. Its sandbox cannot be set
 is run as root, in a Docker container with the default security profile, or on Ubuntu with a
 browser that was not installed from a package, and where it can, a page that runs out of memory is
 no longer reported as crashed.
+
+## WebGL canvases on a machine without a GPU
+
+On a machine without a GPU, for example a server or a Docker container, recent versions of
+Chromium-based browsers (Chrome 159 was the first one observed) do not let a page create a WebGL
+context: the WebGL canvases are saved empty, and a page that does not expect it may not work.
+Pass `--browser-arg=--enable-unsafe-swiftshader` to let the browser draw them in software. The
+browser names this switch "unsafe" because it is not meant for pages that are not trusted, which
+is why `single-file` does not pass it itself.
 
 ## Compile executables
 
