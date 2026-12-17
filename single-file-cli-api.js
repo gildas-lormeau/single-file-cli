@@ -36,6 +36,7 @@ import { getDefaultOptions } from "./options.js";
 import { Deno, path } from "./lib/deno-polyfill.js";
 
 const VALID_URL_TEST = /^(https?|file):\/\//;
+const FILE_URL_TEST = /^file:\/\//;
 const INVALID_STRING_LENGTH_ERROR_MESSAGE = "Invalid string length";
 const PROOF_USER_AGENT_PREFIX = "single-file-cli/";
 const PAGE_TOO_LARGE_ERROR_MESSAGE = "The page is too large to be written as one HTML string, save it as a self-extracting ZIP file with --compress-content, or reduce its resources with --remove-alternative-images, --max-resource-size or --block-images";
@@ -363,6 +364,12 @@ async function createTask(url, options, parentTask, rootTaskURL) {
 			} catch (error) {
 				throw new Error("Invalid URL or file path: " + url, { cause: error });
 			}
+		}
+		// a link found in a page from the web is not followed into the files of the machine: with
+		// --crawl-inner-links-only=false, a page linking to a local HTML file had that file saved
+		// next to it. A local page still leads to the local pages it links to.
+		if (parentTask && FILE_URL_TEST.test(url) && !FILE_URL_TEST.test(parentTask.url)) {
+			return;
 		}
 		const isInnerLink = rootTaskURL && url.startsWith(getHostURL(rootTaskURL));
 		const rootBaseURIMatch = rootTaskURL && rootTaskURL.match(/(.*?)[^/]*$/);

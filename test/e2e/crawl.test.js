@@ -5,10 +5,11 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
+import { pathToFileURL } from "node:url";
 import { cliDirectory, fastCaptureArgs } from "../target.js";
 
 const execFileAsync = promisify(execFile);
@@ -71,6 +72,55 @@ test("mail and script links are not crawled as external links", { timeout: TEST_
 	} finally {
 		await rm(directory, { recursive: true });
 		server.close();
+	}
+});
+
+// a page chooses its links, so following one into a local file would save a file of the machine
+// next to the page: measured before the test in createTask, the local page was saved as a second
+// file with both engines
+test("a link to a local file in a page from the web is not crawled", { timeout: TEST_TIMEOUT }, async () => {
+	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
+	const localDirectory = await mkdtemp(join(tmpdir(), "single-file-test-"));
+	const localPagePath = join(localDirectory, "local.html");
+	await writeFile(localPagePath, "<html><head><title>Local Page</title></head><body><p>local</p></body></html>");
+	const server = createServer((_, response) => servePage(response, "Web Top", "<a href=\"" + pathToFileURL(localPagePath).href + "\">local</a>"));
+	await new Promise(resolve => server.listen(0, "localhost", resolve));
+	try {
+		await execFileAsync(process.execPath, [
+			"single-file-node.js", ...fastCaptureArgs, "http://localhost:" + server.address().port + "/",
+			"--crawl-links",
+			"--crawl-inner-links-only=false",
+			"--output-directory", directory,
+			"--filename-template", "{page-title}.html",
+			"--max-parallel-workers", "1"
+		], { cwd: cliDirectory });
+		assert.deepEqual(await readdir(directory), ["Web Top.html"]);
+	} finally {
+		await rm(directory, { recursive: true });
+		await rm(localDirectory, { recursive: true });
+		server.close();
+	}
+});
+
+test("a link to a local file in a local page is crawled", { timeout: TEST_TIMEOUT }, async () => {
+	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
+	const localDirectory = await mkdtemp(join(tmpdir(), "single-file-test-"));
+	const linkedPagePath = join(localDirectory, "linked.html");
+	const topPagePath = join(localDirectory, "top.html");
+	await writeFile(linkedPagePath, "<html><head><title>Local Linked</title></head><body><p>linked</p></body></html>");
+	await writeFile(topPagePath, "<html><head><title>Local Top</title></head><body><a href=\"linked.html\">linked</a></body></html>");
+	try {
+		await execFileAsync(process.execPath, [
+			"single-file-node.js", ...fastCaptureArgs, pathToFileURL(topPagePath).href,
+			"--crawl-links",
+			"--output-directory", directory,
+			"--filename-template", "{page-title}.html",
+			"--max-parallel-workers", "1"
+		], { cwd: cliDirectory });
+		assert.deepEqual((await readdir(directory)).sort(), ["Local Linked.html", "Local Top.html"]);
+	} finally {
+		await rm(directory, { recursive: true });
+		await rm(localDirectory, { recursive: true });
 	}
 });
 
