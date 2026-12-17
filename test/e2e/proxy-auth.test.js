@@ -51,3 +51,41 @@ test("proxy credentials answer the 407 challenge of the proxy", { timeout: 12000
 		proxy.close();
 	}
 });
+
+// The server is reached through the proxy, so the proxy sees every header the browser sends to
+// it. Before the test on the source of the challenge, both engines answered the 401 of the server
+// with the credentials of the proxy (Firefox reports the status 407 for that 401, see
+// lib/bidi-client.js).
+test("proxy credentials are not sent to a server asking for credentials", { timeout: 120000 }, async () => {
+	const SERVER_URL = "http://server-auth.test/page.html";
+	const serverAuthorizations = [];
+	const proxy = createServer((request, response) => {
+		if (request.headers["proxy-authorization"] !== CREDENTIALS) {
+			response.writeHead(407, { "proxy-authenticate": "Basic realm=\"single-file\"", "content-type": "text/plain" }).end("proxy authentication required");
+		} else if (request.url === SERVER_URL) {
+			// what the server behind the proxy would receive
+			serverAuthorizations.push(request.headers.authorization);
+			response.writeHead(401, { "www-authenticate": "Basic realm=\"server\"", "content-type": "text/html" }).end("<html><body><p>server authentication required</p></body></html>");
+		} else {
+			response.writeHead(404).end();
+		}
+	});
+	await new Promise(resolve => proxy.listen(0, "127.0.0.1", resolve));
+	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
+	try {
+		const outputPath = join(directory, "out.html");
+		await execFileAsync(process.execPath, [
+			"single-file-node.js", ...fastCaptureArgs, SERVER_URL, outputPath,
+			"--http-proxy-server", "127.0.0.1:" + proxy.address().port,
+			"--http-proxy-username", USERNAME,
+			"--http-proxy-password", PASSWORD
+		], { cwd: cliDirectory });
+		assert.ok(serverAuthorizations.length, "the request never reached the server");
+		assert.deepEqual(serverAuthorizations.filter(Boolean), [], "the server received credentials");
+		// the challenge is cancelled, so the page sent with the 401 is what gets saved
+		assert.ok((await readFile(outputPath, "utf8")).includes("server authentication required"), "the page of the server was not saved");
+	} finally {
+		await rm(directory, { recursive: true, force: true });
+		proxy.close();
+	}
+});
