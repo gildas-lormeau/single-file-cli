@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { Buffer } from "node:buffer";
 import process from "node:process";
-import { cliDirectory, fastCaptureArgs, firefox } from "../target.js";
+import { cliDirectory, fastCaptureArgs } from "../target.js";
 
 // The resources a page cannot fetch itself are fetched outside the browser, and that fetch reads
 // local files. A page from the web that referenced "file:///etc/hosts" as an image got the file
@@ -63,14 +63,28 @@ test("a local page redirecting to the web does not get a local file embedded", {
 	});
 });
 
-// In Firefox the script of the tool runs with the rights of the page, so in a local page its own
-// fetch reads the file and the request never reaches the test made outside the browser: closing
-// that needs the test in single-file-core. Measured: the file is embedded with and without the
-// test of lib/cdp-client-util.js.
-test("a stylesheet from the web in a local page does not get a local file embedded", {
-	timeout: TEST_TIMEOUT,
-	skip: firefox && "the fetch of the page reads the file in Firefox, the request never leaves the browser"
-}, async () => {
+// The two cases below never reach the test made outside the browser: the fetch of a local page
+// reads the file itself (the frame case with both engines, the stylesheet case with Firefox, where
+// the script of the tool runs with the rights of the page). They are closed in single-file-core,
+// which refuses the request before asking for it.
+test("a frame from the web in a local page does not get a local file embedded", { timeout: TEST_TIMEOUT }, async () => {
+	await withLocalFile(async ({ directory, localFileUrl }) => {
+		const server = await serve({
+			"/frame.html": { type: "text/html", body: "<html><body><img src=\"" + localFileUrl + "\"><p>frame</p></body></html>" }
+		});
+		try {
+			const pagePath = join(directory, "page.html");
+			await writeFile(pagePath, "<html><body><iframe src=\"" + server.url + "/frame.html\"></iframe><p>page</p></body></html>");
+			const content = await capture(directory, pathToFileURL(pagePath).href);
+			assert.ok(content.includes("frame"), "the frame was not captured");
+			assertLocalFileAbsent(content);
+		} finally {
+			server.close();
+		}
+	});
+});
+
+test("a stylesheet from the web in a local page does not get a local file embedded", { timeout: TEST_TIMEOUT }, async () => {
 	await withLocalFile(async ({ directory, localFileUrl }) => {
 		const server = await serve({
 			"/style.css": { type: "text/css", body: "p { color: rgb(11, 22, 33); background-image: url(\"" + localFileUrl + "\"); }" }
