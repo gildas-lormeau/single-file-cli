@@ -23,16 +23,11 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
-import { cliDirectory, importLibModule, fastCaptureArgs, firefox } from "../target.js";
+import { cliDirectory, importLibModule, fastCaptureArgs } from "../target.js";
 const { configure, ZipReader, Uint8ArrayReader, Uint8ArrayWriter } = await importLibModule("single-file-archive.js");
 
 const execFileAsync = promisify(execFile);
 const TEST_TIMEOUT = 180000;
-// Firefox announces the request of the file of an <object> or an <embed> and never its end, so a page
-// holding one does not reach networkIdle and each capture waited the whole 60 s of the load timeout
-// (measured 2026-12-18: 62 s per capture against 2 s for a page without them). The load event waits
-// for these files, so it is the state asked for there.
-const ENGINE_ARGS = firefox ? ["--browser-wait-until=load"] : [];
 const SCRIPT = "top.postMessage('SCRIPT_MARKER', '*')";
 const SVG = "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:h=\"http://www.w3.org/1999/xhtml\" width=\"40\" height=\"40\" onload=\"" + SCRIPT + "\">" +
 	"<rect id=\"kept\" width=\"40\" height=\"40\" fill=\"green\"/><script>" + SCRIPT + "</script>" +
@@ -71,9 +66,14 @@ async function save(args = []) {
 	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
 	try {
 		const outputPath = join(directory, "saved.html");
-		await execFileAsync(process.execPath, [
-			"single-file-node.js", ...fastCaptureArgs, ...ENGINE_ARGS, ...args, "http://localhost:" + server.address().port + "/", outputPath
+		const { stderr } = await execFileAsync(process.execPath, [
+			"single-file-node.js", ...fastCaptureArgs, ...args, "http://localhost:" + server.address().port + "/", outputPath
 		], { cwd: cliDirectory });
+		// Firefox announces the request of the file of an <object> or an <embed> and never its end:
+		// the page did not reach networkIdle, and each capture waited the 60 s of the load timeout
+		// before saving the page with a warning (Firefox 162, 2026-12-18: 62 s per capture against
+		// 2 s for a page without such an element). Every capture of this file holds four of them.
+		assert.ok(!stderr.includes("did not reach"), "the page was captured after a load timeout: " + stderr);
 		return await readFile(outputPath);
 	} finally {
 		await rm(directory, { recursive: true, force: true });
