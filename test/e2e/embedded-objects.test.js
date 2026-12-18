@@ -11,6 +11,9 @@
 // - the same file inside a shadow root;
 // - a data: URI saying `charset=utf-8` over a file declaring `encoding="gbk"`, in which the script
 //   is a script when read as UTF-8 and text of a CDATA section when read as GBK.
+// An <img> showing the same file runs nothing, but the file it was saved from did when it was opened
+// on its own: as a tab from an opened archive, with the origin of the site serving the archive, or
+// from the disk once extracted (Chrome 159 and Firefox 162, 2026-12-18). It is saved the same way.
 // The same capture also holds two neighbours of these files: a PDF, which is kept as it is, and a
 // rule selecting a link by its URL, which must still match once the page is saved.
 
@@ -44,6 +47,7 @@ const PAGE = "<!DOCTYPE html><html><head><title>embedded objects</title><style>a
 	"<a id=\"home\" href=\"/\">home</a>" +
 	"<object id=\"object\" data=\"/scripted.svg\" width=\"40\" height=\"40\"></object>" +
 	"<embed id=\"embed\" src=\"/scripted.svg\" width=\"40\" height=\"40\">" +
+	"<img id=\"picture\" src=\"/picture.svg\" width=\"40\" height=\"40\">" +
 	"<div id=\"host\"><template shadowrootmode=\"open\"><object id=\"shadowed\" data=\"/scripted.svg\" width=\"40\" height=\"40\"></object></template></div>" +
 	"<object id=\"encoded\" data=\"data:image/svg+xml;charset=utf-8;base64," + ENCODED_SVG.toString("base64") + "\" width=\"40\" height=\"40\"></object>" +
 	"<embed id=\"pdf\" src=\"/doc.pdf\" width=\"40\" height=\"40\">" +
@@ -54,7 +58,7 @@ async function save(args = []) {
 		const { pathname } = new URL(request.url, "http://localhost");
 		if (pathname === "/") {
 			response.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(PAGE);
-		} else if (pathname === "/scripted.svg") {
+		} else if (pathname === "/scripted.svg" || pathname === "/picture.svg") {
 			response.writeHead(200, { "content-type": "image/svg+xml" }).end(SVG);
 		} else if (pathname === "/doc.pdf") {
 			response.writeHead(200, { "content-type": "application/pdf" }).end(PDF);
@@ -82,7 +86,7 @@ async function save(args = []) {
 }
 
 function getElement(content, id) {
-	const match = content.match(new RegExp("<(?:object|embed|a) id=\"?" + id + "\"?[^>]*>"));
+	const match = content.match(new RegExp("<(?:object|embed|a|img) id=\"?" + id + "\"?[^>]*>"));
 	return match ? match[0] : "";
 }
 
@@ -104,7 +108,7 @@ function assertClean(svg, label) {
 
 test("the SVG file of an object or an embed is saved without its scripts", { timeout: TEST_TIMEOUT }, async () => {
 	const content = (await save()).toString("utf8");
-	for (const id of ["object", "embed", "shadowed", "encoded"]) {
+	for (const id of ["object", "embed", "shadowed", "encoded", "picture"]) {
 		const element = getElement(content, id);
 		assert.ok(element, "control: the element " + id + " is missing from the saved page");
 		assert.match(getURL(element), /^data:image\/svg\+xml;base64,/, "the element " + id + " does not hold an SVG file: " + element.slice(0, 200));
@@ -125,7 +129,7 @@ test("an archive stores the SVG file of an object or an embed without its script
 	const files = new Map(await Promise.all(entries.filter(entry => !entry.directory).map(async entry => [entry.filename, new TextDecoder().decode(await entry.getData(new Uint8ArrayWriter()))])));
 	const content = files.get("index.html");
 	assert.ok(content, "control: the archive holds no index.html");
-	for (const id of ["object", "embed", "shadowed"]) {
+	for (const id of ["object", "embed", "shadowed", "picture"]) {
 		const name = getURL(getElement(content, id));
 		assert.match(name, /\.svg$/, "the element " + id + " does not point at an SVG file: " + getElement(content, id));
 		assert.ok(files.has(name), "the file " + name + " of the element " + id + " is not in the archive");
