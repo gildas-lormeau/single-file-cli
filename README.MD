@@ -95,7 +95,7 @@ Make sure Chrome or a Chromium-based browser is installed in the default folder.
 
 ## Manual installation
 
-- Install [Deno](https://deno.com/)
+- Install [Deno](https://deno.com/). It is not needed when SingleFile is installed with `npm`, which runs it with Node.js.
 
 - There are 3 ways to download the code of SingleFile, choose the one you prefer:
   
