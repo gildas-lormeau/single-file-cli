@@ -14,6 +14,7 @@ It runs through Deno as a standalone script injected into the web page via the C
 - [Installation with Docker](#installation-with-docker)
 - [Manual installation](#manual-installation)
 - [Run](#run)
+- [Recipes](#recipes)
 - [Proof of existence](#proof-of-existence)
 - [Browser sandbox](#browser-sandbox)
 - [WebGL canvases on a machine without a GPU](#webgl-canvases-on-a-machine-without-a-gpu)
@@ -220,6 +221,67 @@ Make sure Chrome or a Chromium-based browser is installed in the default folder.
 - Exit code
 
   The exit code is 0 when all the pages have been saved, 1 when at least one capture failed (the other pages of the batch or the crawl are still saved), and 255 when an error prevented the process from running.
+
+## Recipes
+
+Each recipe is a goal with the options that reach it. They can be combined.
+
+- Read the text of a page without parsing the HTML. The file stays a page that
+  opens in a browser, and the text is readable near the top of the file, before
+  the compressed data.
+
+  ```sh
+  single-file https://www.example.com page.html --compress-content --insert-text-body
+  ```
+
+- Get the HTML on the standard output instead of a file
+
+  ```sh
+  single-file https://www.example.com --dump-content
+  ```
+
+- Save a page that builds its content with JavaScript after it is loaded. The
+  delay is in milliseconds and starts when the page is considered loaded.
+
+  ```sh
+  single-file https://www.example.com page.html --browser-wait-delay=3000
+  ```
+
+- Save a list of pages into a folder, with file names made from the path of
+  each URL. The folder must exist.
+
+  ```sh
+  single-file --urls-file=list-urls.txt --output-directory=pages --filename-template="{url-pathname-flat}.html"
+  ```
+
+- Check what was saved without opening the file. A JSON object is written to
+  the standard output for each page, with its title, the name of the file, the
+  links found in the page and the response of the server. The exit code is 1
+  when a capture failed.
+
+  ```sh
+  single-file https://www.example.com page.html --dump-json
+  ```
+
+- Save a page from a site that refuses headless browsers. The first way shows
+  the browser window during the capture.
+
+  ```sh
+  single-file https://www.example.com page.html --browser-headless=false
+  ```
+
+  The second way uses a browser you started yourself, in which you can open the
+  site and pass its check by hand before the capture. Start Chrome with a
+  remote debugging port and a folder of its own for the profile, then give the
+  address of the port to SingleFile.
+
+  ```sh
+  chrome --remote-debugging-port=9222 --user-data-dir=./profiles/manual
+  single-file https://www.example.com page.html --browser-server=http://127.0.0.1:9222
+  ```
+
+- Save a page needing a logged-in session: see `--create-browser-profile` and
+  `--browser-profile` in the examples above.
 
 ## Proof of existence
 
