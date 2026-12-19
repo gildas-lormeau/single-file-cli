@@ -87,6 +87,19 @@ await build({
 
 await build({
   entryPoints: [
+    core + '/core/filename.js'
+  ],
+  bundle: true,
+  outfile: lib + '/single-file-filename.js',
+  platform: 'neutral',
+  sourcemap: false,
+  minify: false,
+  format: 'esm',
+  plugins: [],
+});
+
+await build({
+  entryPoints: [
     core + '/core/opentimestamps.js'
   ],
   bundle: true,
