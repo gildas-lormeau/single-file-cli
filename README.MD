@@ -108,6 +108,10 @@ Make sure Chrome or a Chromium-based browser is installed in the default folder.
 
     You can also install SingleFile globally with `-g` when running `npm install`.
 
+    This way runs SingleFile with Node.js, and Node.js 24 or later is required.
+    With an older version, `npm` installs an old release of SingleFile instead of
+    the latest one: check the version with `npx single-file --version`.
+
   - Download and unzip manually the
     [main archive](https://github.com/gildas-lormeau/single-file-cli/archive/main.zip)
     provided by Github
