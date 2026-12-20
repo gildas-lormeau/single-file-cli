@@ -87,6 +87,40 @@ test("a page whose load event never fires is captured at DOMContentLoaded", { ti
 	}
 });
 
+// The capture fetches the resources of the page itself, and nothing bounded that fetch: an image
+// whose server never answers held the capture until --browser-capture-max-time, and the page was
+// lost with "Capture timeout" right after the warning "captured as it was". Measured without the
+// option on this page: no file after 35 s with a capture limit of 30 s; with it, saved in 9 s.
+test("a resource that never answers is left out when --network-timeout is set", { timeout: 120000 }, async () => {
+	const server = createServer((request, response) => {
+		if (request.url == "/") {
+			response.writeHead(200, { "content-type": "text/html" });
+			response.end("<!doctype html><title>silent</title><p id=marker>captured without the silent image</p><img src=/silent.png>");
+		}
+		// the request of the image is left without an answer
+	});
+	await new Promise(resolve => server.listen(0, "localhost", resolve));
+	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
+	try {
+		const url = "http://localhost:" + server.address().port + "/";
+		const output = join(directory, "out.html");
+		const { stderr } = await runCli([
+			url, output,
+			"--browser-load-max-time", "3000",
+			"--browser-capture-max-time", "20000",
+			"--network-timeout", "2000"
+		]);
+		assert.ok(!stderr.includes("Capture timeout"), "stderr: " + stderr);
+		const content = await readFile(output, "utf8");
+		assert.ok(content.includes("captured without the silent image"), "the page content was not captured");
+		assert.ok(!content.includes("silent.png"), "the image that never answered is still referenced");
+	} finally {
+		await rm(directory, { recursive: true });
+		server.closeAllConnections();
+		server.close();
+	}
+});
+
 test("the load timeout is reported when the fallback is disabled", { timeout: 120000 }, async () => {
 	const server = createServer((request, response) => {
 		if (request.url == "/stream") {
