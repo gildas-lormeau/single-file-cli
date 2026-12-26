@@ -35,7 +35,7 @@ test("extra HTTP headers do not make cross-origin resources send a preflight", {
 		response.writeHead(200, { "content-type": "text/html" }).end(
 			"<html><head><link rel=\"stylesheet\" href=\"" + styleUrl + "\"></head><body><h2>styled</h2></body></html>");
 	});
-	await new Promise(resolve => server.listen(0, "localhost", resolve));
+	await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
 	try {
 		const outputPath = join(directory, "out.html");
@@ -104,7 +104,7 @@ test("extra HTTP headers do not make cross-origin resources send a preflight", {
 			response.writeHead(200, { "content-type": "text/html" }).end(
 				"<html><body><img src=\"" + listedOrigin + "/direct.bin\"><img src=\"" + listedOrigin + "/redirect.bin\"><img src=\"" + otherOrigin + "/direct.bin\"><p>page</p></body></html>");
 		});
-		await new Promise(resolve => server.listen(0, "localhost", resolve));
+		await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 		const pageOrigin = "http://localhost:" + server.address().port;
 		const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
 		try {
@@ -147,7 +147,7 @@ test("extra HTTP headers do not make cross-origin resources send a preflight", {
 ].forEach(({ label, name, value }) => {
 	const run = async (args, check) => {
 		const requests = [];
-		const createTestServer = (host, hostname, getPage) => {
+		const createTestServer = (host, getPage) => {
 			const testServer = createServer((request, response) => {
 				const { pathname } = new URL(request.url, "http://localhost");
 				requests.push({ host, pathname, header: request.headers[name], browser: request.headers["sec-fetch-dest"] !== undefined });
@@ -159,15 +159,15 @@ test("extra HTTP headers do not make cross-origin resources send a preflight", {
 					response.writeHead(200, { "content-type": "application/octet-stream" }).end("resource");
 				}
 			});
-			return new Promise(resolve => testServer.listen(0, hostname, () => resolve(testServer)));
+			return new Promise(resolve => testServer.listen(0, "127.0.0.1", () => resolve(testServer)));
 		};
-		const otherServer = await createTestServer("other", "127.0.0.1");
+		const otherServer = await createTestServer("other");
 		const otherOrigin = "http://127.0.0.1:" + otherServer.address().port;
 		let startOrigin;
-		const pageServer = await createTestServer("page", "localhost", () =>
+		const pageServer = await createTestServer("page", () =>
 			"<html><body><img src=\"/direct.bin\"><img src=\"" + startOrigin + "/direct.bin\"><img src=\"" + otherOrigin + "/direct.bin\"><p>page</p></body></html>");
 		const pageOrigin = "http://localhost:" + pageServer.address().port;
-		const startServer = await createTestServer("start", "127.0.0.1", () => pageOrigin + "/top.html");
+		const startServer = await createTestServer("start", () => pageOrigin + "/top.html");
 		startOrigin = "http://127.0.0.1:" + startServer.address().port;
 		const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
 		try {
@@ -223,7 +223,7 @@ test("extra HTTP headers do not make cross-origin resources send a preflight", {
 				response.writeHead(200, { "content-type": "application/octet-stream" }).end("resource");
 			}
 		});
-		await new Promise(resolve => server.listen(0, "localhost", resolve));
+		await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 		const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
 		try {
 			await execFileAsync(process.execPath, [

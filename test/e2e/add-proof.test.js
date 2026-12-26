@@ -20,7 +20,7 @@ const CLOSED_PORT_URL = "http://127.0.0.1:1";
 
 async function withPage(callback) {
 	const server = createServer((request, response) => response.writeHead(200, { "content-type": "text/html" }).end(PAGE));
-	await new Promise(resolve => server.listen(0, "localhost", resolve));
+	await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
 	try {
 		return await callback("http://localhost:" + server.address().port + "/", directory);
@@ -122,7 +122,7 @@ test("--add-proof makes the proofs of the pages as --crawl-replace-urls leaves t
 		};
 		response.writeHead(pages[request.url] ? 200 : 404, { "content-type": "text/html" }).end(pages[request.url] || "");
 	});
-	await new Promise(resolve => server.listen(0, "localhost", resolve));
+	await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 	const calendar = await startCalendar();
 	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
 	try {

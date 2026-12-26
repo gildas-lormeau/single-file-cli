@@ -53,7 +53,7 @@ test("mail and script links are not crawled as external links", { timeout: TEST_
 		<a href="mailto:contact@example.net">mail</a>
 		<a href="javascript:void(0)">script</a>
 		<a href="tel:+15550100">phone</a>`));
-	await new Promise(resolve => server.listen(0, "localhost", resolve));
+	await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
 	try {
 		const url = "http://localhost:" + server.address().port + "/";
@@ -84,7 +84,7 @@ test("a link to a local file in a page from the web is not crawled", { timeout: 
 	const localPagePath = join(localDirectory, "local.html");
 	await writeFile(localPagePath, "<html><head><title>Local Page</title></head><body><p>local</p></body></html>");
 	const server = createServer((_, response) => servePage(response, "Web Top", "<a href=\"" + pathToFileURL(localPagePath).href + "\">local</a>"));
-	await new Promise(resolve => server.listen(0, "localhost", resolve));
+	await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 	try {
 		await execFileAsync(process.execPath, [
 			"single-file-node.js", ...fastCaptureArgs, "http://localhost:" + server.address().port + "/",
@@ -150,7 +150,7 @@ async function runCrawl() {
 		otherServerRequests.push(request.url);
 		servePage(response, "Other Server");
 	});
-	await new Promise(resolve => otherServer.listen(0, "localhost", resolve));
+	await new Promise(resolve => otherServer.listen(0, "127.0.0.1", resolve));
 	const otherServerOrigin = "http://localhost:" + otherServer.address().port;
 	const server = createServer((request, response) => {
 		const { pathname } = new URL(request.url, "http://localhost");
@@ -175,7 +175,7 @@ async function runCrawl() {
 			response.writeHead(404).end();
 		}
 	});
-	await new Promise(resolve => server.listen(0, "localhost", resolve));
+	await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
 	try {
 		const url = "http://localhost:" + server.address().port + "/";

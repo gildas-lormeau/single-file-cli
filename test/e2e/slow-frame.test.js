@@ -32,7 +32,7 @@ test("a frame of another site that is still running a script is saved whole", { 
 	const frameUrl = "http://127.0.0.1:" + frameServer.address().port + "/frame.html";
 	const server = createServer((request, response) => response.writeHead(200, { "content-type": "text/html" }).end(
 		"<html><head><title>Page</title></head><body><p>PAGE_TEXT</p><iframe src=\"" + frameUrl + "\"></iframe></body></html>"));
-	await new Promise(resolve => server.listen(0, "localhost", resolve));
+	await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
 	try {
 		const savedPath = join(directory, "saved.html");

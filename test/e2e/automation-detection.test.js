@@ -17,7 +17,7 @@ test("pages are not captured as controlled by automation", { timeout: 120000, sk
 		.end("<html><head><title>Automation</title></head><body><p id=result></p>" +
 			"<script>document.getElementById(\"result\").textContent = \"webdriver=\" + navigator.webdriver;</script>" +
 			"</body></html>"));
-	await new Promise(resolve => server.listen(0, "localhost", resolve));
+	await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
 	try {
 		const outputPath = join(directory, "page.html");
@@ -46,7 +46,7 @@ test("pages are not captured with a headless user agent", { timeout: 120000 }, a
 			"<p id=script-agent></p>" +
 			"<script>document.getElementById(\"script-agent\").textContent = \"script-agent=\" + navigator.userAgent;</script>" +
 			"</body></html>"));
-	await new Promise(resolve => server.listen(0, "localhost", resolve));
+	await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
 	try {
 		const outputPath = join(directory, "page.html");
@@ -81,7 +81,7 @@ test("the user agent option overrides the browser user agent", { timeout: 120000
 		.end("<html><head><title>User agent</title></head><body>" +
 			"<p id=header-agent>header-agent=" + request.headers["user-agent"] + "</p>" +
 			"</body></html>"));
-	await new Promise(resolve => server.listen(0, "localhost", resolve));
+	await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
 	try {
 		const outputPath = join(directory, "page.html");

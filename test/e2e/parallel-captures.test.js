@@ -54,7 +54,7 @@ test("captures started together each use their own browser", { timeout: TEST_TIM
 				"<html><body><p>page</p><script>fetch('/report?name=" + pathname.substring(1) + "&width=' + window.outerWidth)</script></body></html>");
 		}
 	});
-	await new Promise(resolve => server.listen(0, "localhost", resolve));
+	await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
 	try {
 		// several rounds: with a shared port, which browser answers each process is not decided
@@ -84,7 +84,7 @@ test("captures started together each use their own browser", { timeout: TEST_TIM
 test("a debugging port given in the browser arguments is the one used", { timeout: TEST_TIMEOUT, skip: firefox && "Firefox tells its port in its profile directory" }, async () => {
 	const server = createServer((request, response) =>
 		response.writeHead(200, { "content-type": "text/html" }).end("<html><body><p>page</p></body></html>"));
-	await new Promise(resolve => server.listen(0, "localhost", resolve));
+	await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 	const portServer = createServer();
 	await new Promise(resolve => portServer.listen(0, "127.0.0.1", resolve));
 	const debugPort = portServer.address().port;

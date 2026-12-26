@@ -84,7 +84,7 @@ async function runCaptures() {
 			response.writeHead(404).end();
 		}
 	});
-	await new Promise(resolve => server.listen(0, "localhost", resolve));
+	await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 	const origin = "http://localhost:" + server.address().port;
 	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
 	try {

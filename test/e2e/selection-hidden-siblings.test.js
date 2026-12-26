@@ -90,7 +90,7 @@ async function save(steps) {
 	let page;
 	const server = createServer((request, response) =>
 		response.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(page));
-	await new Promise(resolve => server.listen(0, "localhost", resolve));
+	await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
 	const contents = [];
 	try {

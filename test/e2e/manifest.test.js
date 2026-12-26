@@ -54,7 +54,7 @@ test("--manifest writes a canonical sidecar joining what the page and the networ
 			serve(request, response);
 		}
 	});
-	await new Promise(resolve => server.listen(0, "localhost", resolve));
+	await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
 	try {
 		const outputPath = join(directory, "out.html");
@@ -138,7 +138,7 @@ test("--manifest records the TLS certificate of a secure origin", { timeout: 120
 	const certificate = new X509Certificate(certificatePem);
 	const fingerprint = certificate.fingerprint256.replace(/:/g, "").toLowerCase();
 	const server = createSecureServer({ cert: certificatePem, key }, serve);
-	await new Promise(resolve => server.listen(0, "localhost", resolve));
+	await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
 	try {
 		const outputPath = join(directory, "out.html");
@@ -181,7 +181,7 @@ test("--manifest describes the pages as --crawl-replace-urls leaves them", { tim
 		};
 		response.writeHead(pages[request.url] ? 200 : 404, { "content-type": "text/html" }).end(pages[request.url] || "");
 	});
-	await new Promise(resolve => server.listen(0, "localhost", resolve));
+	await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
 	try {
 		const url = "http://localhost:" + server.address().port + "/";

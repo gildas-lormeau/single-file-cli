@@ -56,6 +56,9 @@ checks a workflow already enforces, the others rely on the reviewer.
 - **A test fails now and then.** It is not retried, skipped or given a delay. The cause is found:
   the failures seen in pairs for months were two processes sharing a debugging port, which also
   affected users.
+- **A test starts a server.** It listens on `127.0.0.1`, also when its pages are opened through
+  `localhost`. `listen(0, "localhost")` binds `::1` on macOS and Windows, where another test can hold
+  the same port number on `127.0.0.1`, and Firefox then opens the page of the other test.
 - **A test passes on the first run.** Run it against the code without the fix as well.
 
 ## Code style

@@ -25,7 +25,7 @@ const HTML_HEADERS = { "content-type": "text/html" };
 
 async function serve(handler, host) {
 	const server = createServer(handler);
-	await new Promise(resolve => server.listen(0, host, resolve));
+	await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 	return {
 		url: "http://" + host + ":" + server.address().port + "/",
 		close() {

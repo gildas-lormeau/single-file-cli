@@ -15,7 +15,7 @@ test("duplicate urls in a urls file are captured once", { timeout: 120000 }, asy
 	const server = createServer((_, response) => response
 		.writeHead(200, { "content-type": "text/html" })
 		.end("<html><head><title>Same Page</title></head><body>content</body></html>"));
-	await new Promise(resolve => server.listen(0, "localhost", resolve));
+	await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
 	try {
 		const url = "http://localhost:" + server.address().port + "/";
@@ -39,7 +39,7 @@ test("a failed capture in a urls file batch sets a nonzero exit code without abo
 	const server = createServer((_, response) => response
 		.writeHead(200, { "content-type": "text/html" })
 		.end("<html><head><title>Good Page</title></head><body>content</body></html>"));
-	await new Promise(resolve => server.listen(0, "localhost", resolve));
+	await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
 	try {
 		const goodUrl = "http://localhost:" + server.address().port + "/";

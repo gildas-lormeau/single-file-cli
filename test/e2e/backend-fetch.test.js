@@ -33,7 +33,7 @@ test("the backend fetch presents the same user agent as the browser", { timeout:
 		response.writeHead(200, { "content-type": "text/html" }).end(
 			"<html><head><link rel=\"stylesheet\" href=\"" + styleUrl + "\"></head><body><h2>styled</h2></body></html>");
 	});
-	await new Promise(resolve => server.listen(0, "localhost", resolve));
+	await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
 	try {
 		const outputPath = join(directory, "out.html");
@@ -72,7 +72,7 @@ test("the backend fetch presents the user agent given on the command line", { ti
 		response.writeHead(200, { "content-type": "text/html" }).end(
 			"<html><head><link rel=\"stylesheet\" href=\"" + styleUrl + "\"></head><body><h2>styled</h2></body></html>");
 	});
-	await new Promise(resolve => server.listen(0, "localhost", resolve));
+	await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
 	try {
 		const outputPath = join(directory, "out.html");
@@ -115,7 +115,7 @@ test("the backend fetch reports the final URL after a redirect", { timeout: 1200
 		response.writeHead(200, { "content-type": "text/html" }).end(
 			"<html><head><link rel=\"stylesheet\" href=\"" + styleUrl + "\"></head><body><h2>styled</h2></body></html>");
 	});
-	await new Promise(resolve => server.listen(0, "localhost", resolve));
+	await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
 	try {
 		const outputPath = join(directory, "out.html");

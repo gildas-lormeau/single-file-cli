@@ -108,7 +108,7 @@ async function savePageWithFrame() {
 	const frameUrl = "http://127.0.0.1:" + frameServer.address().port + FRAME_PATH;
 	const server = createServer((request, response) =>
 		response.writeHead(200, { "content-type": "text/html" }).end("<html><body><p>page text</p><iframe src=\"" + frameUrl + "\"></iframe></body></html>"));
-	await new Promise(resolve => server.listen(0, "localhost", resolve));
+	await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
 	try {
 		const outputPath = join(directory, "out.html");
@@ -131,7 +131,7 @@ function getCaptureResult() {
 async function savePage(page = PAGE, policy = POLICY) {
 	const server = createServer((request, response) =>
 		response.writeHead(200, { "content-type": "text/html", "content-security-policy": policy }).end(page));
-	await new Promise(resolve => server.listen(0, "localhost", resolve));
+	await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
 	try {
 		const outputPath = join(directory, "out.html");

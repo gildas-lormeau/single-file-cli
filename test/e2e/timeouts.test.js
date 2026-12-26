@@ -13,7 +13,7 @@ import { cliDirectory } from "../target.js";
 
 test("load timeout is reported when the page never loads", { timeout: 120000 }, async () => {
 	const server = createServer(() => { });
-	await new Promise(resolve => server.listen(0, "localhost", resolve));
+	await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
 	try {
 		const url = "http://localhost:" + server.address().port + "/";
@@ -41,7 +41,7 @@ test("a page kept busy by an endless request is captured when the wait times out
 			response.end("<!doctype html><title>busy</title><p id=marker>captured while a request never ends</p><script>fetch('/stream')</script>");
 		}
 	});
-	await new Promise(resolve => server.listen(0, "localhost", resolve));
+	await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
 	try {
 		const url = "http://localhost:" + server.address().port + "/";
@@ -71,7 +71,7 @@ test("a page whose load event never fires is captured at DOMContentLoaded", { ti
 		response.writeHead(200, { "content-type": "text/html" });
 		response.end("<!doctype html><title>hung</title><p id=marker>captured before load</p><img src=/hang1><img src=/hang2><img src=/hang3>");
 	});
-	await new Promise(resolve => server.listen(0, "localhost", resolve));
+	await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
 	try {
 		const url = "http://localhost:" + server.address().port + "/";
@@ -99,7 +99,7 @@ test("a resource that never answers is left out when --network-timeout is set", 
 		}
 		// the request of the image is left without an answer
 	});
-	await new Promise(resolve => server.listen(0, "localhost", resolve));
+	await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
 	try {
 		const url = "http://localhost:" + server.address().port + "/";
@@ -132,7 +132,7 @@ test("the load timeout is reported when the fallback is disabled", { timeout: 12
 			response.end("<!doctype html><title>busy</title><script>fetch('/stream')</script>");
 		}
 	});
-	await new Promise(resolve => server.listen(0, "localhost", resolve));
+	await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
 	try {
 		const url = "http://localhost:" + server.address().port + "/";
@@ -152,7 +152,7 @@ test("capture timeout is reported when capturing an endless download", { timeout
 		const intervalId = setInterval(() => response.write(chunk), 50);
 		response.on("close", () => clearInterval(intervalId));
 	});
-	await new Promise(resolve => server.listen(0, "localhost", resolve));
+	await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
 	try {
 		const url = "http://localhost:" + server.address().port + "/";
