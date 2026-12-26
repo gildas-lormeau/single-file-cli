@@ -65,6 +65,11 @@ async function startServer(rootDirectory) {
 	return {
 		url: "http://localhost:" + server.address().port + "/",
 		misses,
-		close: () => new Promise(resolve => server.close(resolve))
+		// Chrome can keep a connection it opened in advance and never used, which close() alone waits
+		// for: the check then times out after its comparison has passed
+		close: () => new Promise(resolve => {
+			server.close(resolve);
+			server.closeAllConnections();
+		})
 	};
 }
