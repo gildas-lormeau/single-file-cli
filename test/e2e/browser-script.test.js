@@ -130,6 +130,20 @@ test("a main world script reaches a frame of another site", { timeout: TEST_TIME
 		"<html><body><iframe src=\"http://127.0.0.1:" + request.socket.localPort + "/frame\"></iframe></body></html>");
 });
 
+// the script was run before the one of SingleFile, which was not listening yet when the event API was
+// asked for: the capture did not wait for the script, and it was never told about it (2.43.0)
+test("a main world script uses the event API, and the capture waits for it", { timeout: TEST_TIMEOUT }, async () => {
+	await withPage(async ({ url, directory }) => {
+		const scriptPath = join(directory, "events.js");
+		await writeFile(scriptPath, "dispatchEvent(new CustomEvent(\"single-file-user-script-init\"));" +
+			"addEventListener(\"single-file-on-before-capture-request\", event => { event.preventDefault(); setTimeout(() => {" +
+			"document.body.append(Object.assign(document.createElement(\"p\"), { textContent: \"added-before-capture\" }));" +
+			"dispatchEvent(new CustomEvent(\"single-file-on-before-capture-response\")); }, 200); });");
+		const content = await save(url, join(directory, "out.html"), "--browser-main-world-script", scriptPath);
+		assert.match(content, /added-before-capture/);
+	});
+});
+
 test("a main world script that throws or cannot be parsed fails the save", { timeout: TEST_TIMEOUT }, async () => {
 	await withPage(async ({ url, directory }) => {
 		await Promise.all([
