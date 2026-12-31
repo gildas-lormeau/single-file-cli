@@ -202,6 +202,7 @@ const OPTIONS_INFO = [{
 	"crawl-save-archive-toc": { description: "Save a table of contents page into the archive when using --crawl-save-archive", type: "boolean" },
 }, {
 	"browser-script": { description: "Path of a script executed in the page (and all the frames) before it is loaded", type: "string[]" },
+	"browser-main-world-script": { description: "Path of a script executed in the main world of the page (and all the frames) before it is loaded, e.g. to replace a function the page calls. A script passed to --browser-script can change the content of the page, but not its functions and its variables", type: "string[]" },
 	"browser-stylesheet": { description: "Path of a stylesheet file inserted into the page (and all the frames) after it is loaded", type: "string[]" },
 	"custom-stylesheet": { description: "CSS inserted into the page (and all the frames) just before it is saved, e.g. to expand a text clamped to a few lines. Unlike --browser-stylesheet it takes the rules themselves, not a path, and it is in effect when SingleFile reads the page, so it can also keep an element that would otherwise be removed as hidden", type: "string" },
 	"custom-stylesheet-file": { description: "Path of a file holding the CSS of --custom-stylesheet, for rules too long or too awkward to quote on the command line", type: "string" },
@@ -209,7 +210,7 @@ const OPTIONS_INFO = [{
 	"embedded-script-file": { description: "Path of a file holding the code of --embedded-script, for a script too long or too awkward to quote on the command line", type: "string" },
 	"browser-cookie": { description: "Ordered list of cookie parameters separated by a comma (name,value,domain,path,expires,httpOnly,secure,sameSite,url)", type: "string[]" },
 	"browser-cookies-file": { description: "Path of the cookies file formatted as a JSON file or a Netscape text file", type: "string" },
-	"user-script-enabled": { description: "Enable the event API allowing to execute scripts before the page is saved, enabled by default only when --browser-script is set", type: "boolean" },
+	"user-script-enabled": { description: "Enable the event API allowing to execute scripts before the page is saved, enabled by default only when --browser-script or --browser-main-world-script is set", type: "boolean" },
 }, {
 	"include-infobar": { description: "Include the infobar", type: "boolean" },
 	"infobar-template": { description: "Template used to generate the infobar content (see help page of the extension for more info)", type: "string" },
@@ -512,7 +513,10 @@ function parseArgs(args, setDefaultValues = true) {
 			});
 		});
 		if (result.options.userScriptEnabled === undefined) {
-			result.options.userScriptEnabled = Boolean(result.options.browserScripts && result.options.browserScripts.length);
+			result.options.userScriptEnabled = Boolean(
+				(result.options.browserScripts && result.options.browserScripts.length) ||
+				(result.options.browserMainWorldScripts && result.options.browserMainWorldScripts.length)
+			);
 		}
 	}
 	if (result.options.acceptHeaderFont ||
