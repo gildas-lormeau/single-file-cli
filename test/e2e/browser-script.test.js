@@ -98,9 +98,61 @@ test("a lone browser script ending in a comment still saves the page", { timeout
 	});
 });
 
-async function withPage(run) {
+// A page calls its own functions, which a script running in the isolated world of SingleFile cannot
+// replace (issue #206). The page also declares PATCHED with const: a script whose own names reached
+// the globals of the page would stop it on a syntax error.
+const PATCHED_PAGE = "<html><body><h1>page</h1><script>const PATCHED=document.title;" +
+	"document.body.append(Object.assign(document.createElement(\"p\"),{textContent:\"result-\"+Math.max(1,2)}));</script></body></html>";
+const PATCH_SCRIPT = "const PATCHED = \"patched\"; Math.max = () => PATCHED; // a trailing comment";
+
+test("a main world script replaces the functions the page calls, in its frames too", { timeout: TEST_TIMEOUT }, async () => {
+	const page = PATCHED_PAGE.replace("<h1>page</h1>", "<iframe src=\"/frame\"></iframe>");
+	await withPage(async ({ url, directory }) => {
+		const scriptPath = join(directory, "patch.js");
+		await writeFile(scriptPath, PATCH_SCRIPT);
+		const [content, isolatedContent] = await Promise.all([
+			save(url, join(directory, "out.html"), "--browser-main-world-script", scriptPath),
+			save(url, join(directory, "isolated.html"), "--browser-script", scriptPath)
+		]);
+		assert.equal(content.match(/result-patched/g)?.length, 2, "the script did not reach the page and its frame");
+		assert.equal(isolatedContent.match(/result-2/g)?.length, 2, "the page is expected to be unchanged with --browser-script");
+	}, request => request.url == "/frame" ? PATCHED_PAGE : page);
+});
+
+// such a frame is rendered in another process, where the script is registered separately
+test("a main world script reaches a frame of another site", { timeout: TEST_TIMEOUT }, async () => {
+	await withPage(async ({ url, directory }) => {
+		const scriptPath = join(directory, "patch.js");
+		await writeFile(scriptPath, PATCH_SCRIPT);
+		const content = await save(url, join(directory, "out.html"), "--browser-main-world-script", scriptPath);
+		assert.match(content, /result-patched/);
+	}, request => request.url == "/frame" ? PATCHED_PAGE :
+		"<html><body><iframe src=\"http://127.0.0.1:" + request.socket.localPort + "/frame\"></iframe></body></html>");
+});
+
+test("a main world script that throws or cannot be parsed fails the save", { timeout: TEST_TIMEOUT }, async () => {
+	await withPage(async ({ url, directory }) => {
+		await Promise.all([
+			["throwing", "throw new Error(\"main world boom\");", /--browser-main-world-script failed: Error: main world boom/],
+			["invalid", "const = 1;", /--browser-main-world-script failed: it did not run, check its syntax/]
+		].map(async ([name, source, message]) => {
+			const scriptPath = join(directory, name + ".js");
+			const outputPath = join(directory, name + ".html");
+			await writeFile(scriptPath, source);
+			await assert.rejects(save(url, outputPath, "--browser-main-world-script", scriptPath), ({ stderr }) => message.test(stderr));
+			assert.ok(!existsSync(outputPath), "a page was written for a save that failed");
+		}));
+	});
+});
+
+async function save(url, outputPath, ...args) {
+	await execFileAsync(process.execPath, ["single-file-node.js", ...fastCaptureArgs, url, outputPath, ...args], { cwd: cliDirectory });
+	return await readFile(outputPath, "utf8");
+}
+
+async function withPage(run, getPage = () => "<html><body><h1>page</h1></body></html>") {
 	const server = createServer((request, response) =>
-		response.writeHead(200, { "content-type": "text/html" }).end("<html><body><h1>page</h1></body></html>"));
+		response.writeHead(200, { "content-type": "text/html" }).end(getPage(request)));
 	await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 	const directory = await mkdtemp(join(tmpdir(), "single-file-test-"));
 	try {
